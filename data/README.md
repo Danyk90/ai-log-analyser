@@ -31,9 +31,3 @@ PostgreSQL:
 ```bash
 psql -d ai_log_insight -f schema.sql -f seed.sql
 ```
-
-## Example questions for "Ask your errors"
-
-- Which service had the most errors this week?
-- How many critical errors happened in the last 3 days?
-- Which errors are still not analysed?
