@@ -1,0 +1,276 @@
+Timestamp,system_name,component,log_level,corr_id,user_ID,message,exception_class,stack_trace
+2026-12-01T07:09:11.959822+00:00,payment-service,PaymentService,ERROR,8498e113-b227-462c-f53d-4330cdda24ba,pzielinski,Capture rejected for payment PAY-42662,java.lang.IllegalStateException,"java.lang.IllegalStateException: Payment already captured; cannot capture twice
+	at com.shop.payment.model.Payment.capture(Payment.java:73)
+	at com.shop.payment.service.PaymentService.capture(PaymentService.java:91)
+	at com.shop.payment.listener.OrderShippedListener.onEvent(OrderShippedListener.java:29)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-01T12:11:52.157915+00:00,order-service,OrderRepository,ERROR,b38a088c-a65e-d389-b74d-0fb132e70629,kwojcik,Order search failed for customer CUST-325,java.sql.SQLSyntaxErrorException,"java.sql.SQLSyntaxErrorException: Unknown column 'o.delivery_region' in 'where clause'
+	at com.mysql.cj.jdbc.exceptions.SQLError.createSQLException(SQLError.java:121)
+	at com.shop.order.repository.OrderSearchRepository.findByRegion(OrderSearchRepository.java:64)
+	at com.shop.order.service.OrderQueryService.search(OrderQueryService.java:33)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-01T15:28:02.156896+00:00,payment-service,PaymentGatewayClient,WARN,b289f224-4ac9-778d-8da8-eee40df56ac6,anowak,Retrying payment authorisation for order ORD-93606 (attempt 2 of 3),,
+2026-12-01T16:50:01.703453+00:00,inventory-service,StockAllocator,ERROR,c1156d6d-0a4e-5b70-a6d9-64a3f510ab53,jkowalski,Stock allocation failed for order ORD-42411,java.lang.ArrayIndexOutOfBoundsException,"java.lang.ArrayIndexOutOfBoundsException: Index 3 out of bounds for length 3
+	at com.shop.inventory.service.StockAllocator.allocate(StockAllocator.java:112)
+	at com.shop.inventory.service.InventoryService.reserve(InventoryService.java:66)
+	at com.shop.inventory.listener.OrderCreatedListener.onEvent(OrderCreatedListener.java:24)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-01T18:11:46.187499+00:00,order-service,ShippingClient,ERROR,6c4a37ea-4906-17f2-747b-6dbac8fe3ccd,system,Shipping label request rejected for order ORD-82845,org.springframework.web.client.HttpClientErrorException$Unauthorized,"org.springframework.web.client.HttpClientErrorException$Unauthorized: 401 Unauthorized: ""{\""error\"":\""invalid_token\""}""
+	at org.springframework.web.client.DefaultResponseErrorHandler.handleError(DefaultResponseErrorHandler.java:106)
+	at com.shop.order.client.ShippingClient.createLabel(ShippingClient.java:48)
+	at com.shop.order.service.FulfilmentService.ship(FulfilmentService.java:71)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-01T18:14:44.676637+00:00,payment-service,PaymentService,ERROR,7c441fe7-ab42-20a7-474a-493b3ceddf2d,anowak,Capture rejected for payment PAY-84847,java.lang.IllegalStateException,"java.lang.IllegalStateException: Payment already captured; cannot capture twice
+	at com.shop.payment.model.Payment.capture(Payment.java:73)
+	at com.shop.payment.service.PaymentService.capture(PaymentService.java:91)
+	at com.shop.payment.listener.OrderShippedListener.onEvent(OrderShippedListener.java:29)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-01T18:57:04.564085+00:00,payment-service,PaymentGatewayClient,ERROR,6160a6b4-9360-715f-c3fe-0183e172b725,pzielinski,Payment authorisation timed out for order ORD-10772,java.net.SocketTimeoutException,"java.net.SocketTimeoutException: Read timed out
+	at java.base/sun.nio.ch.NioSocketImpl.timedRead(NioSocketImpl.java:288)
+	at com.shop.payment.client.PaymentGatewayClient.authorise(PaymentGatewayClient.java:95)
+	at com.shop.payment.service.PaymentService.authorise(PaymentService.java:58)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-01T22:39:47.465172+00:00,inventory-service,StockService,ERROR,1eb0e38a-675d-d5af-3c36-5296dca02eec,kwojcik,Concurrent stock update failed for SKU SKU-1651,org.springframework.orm.ObjectOptimisticLockingFailureException,"org.springframework.orm.ObjectOptimisticLockingFailureException: Row was updated or deleted by another transaction (or unsaved-value mapping was incorrect) : [com.shop.inventory.model.StockItem#791]
+	at org.hibernate.engine.jdbc.batch.internal.BatchingBatch.checkRowCounts(BatchingBatch.java:144)
+	at com.shop.inventory.service.StockService.decrement(StockService.java:49)
+	at com.shop.inventory.service.InventoryService.reserve(InventoryService.java:71)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-02T01:21:18.348895+00:00,order-service,OrderController,INFO,3e493f43-b118-f68d-6786-d50638ba8abc,mwisniewska,Order ORD-97026 created with 3 lines,,
+2026-12-02T06:38:16.529784+00:00,payment-service,PaymentService,INFO,989bc4da-9b37-a22b-6a8a-616fc3b290d0,batch-job,Payment PAY-78494 authorised,,
+2026-12-02T12:38:58.646930+00:00,inventory-service,StockAllocator,ERROR,935f2b0a-a138-4ddc-e2d9-de5d6a18ce4c,anowak,Stock allocation failed for order ORD-60328,java.lang.ArrayIndexOutOfBoundsException,"java.lang.ArrayIndexOutOfBoundsException: Index 3 out of bounds for length 3
+	at com.shop.inventory.service.StockAllocator.allocate(StockAllocator.java:112)
+	at com.shop.inventory.service.InventoryService.reserve(InventoryService.java:66)
+	at com.shop.inventory.listener.OrderCreatedListener.onEvent(OrderCreatedListener.java:24)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-02T21:01:01.806996+00:00,order-service,OrderController,INFO,7f9d3e64-c1a6-423b-9f64-eeed5c9d927d,system,Order ORD-67939 created with 3 lines,,
+2026-12-02T21:59:45.696384+00:00,payment-service,PaymentService,ERROR,daf61a26-146d-3f31-fc37-7a4c4a15544d,anowak,Capture rejected for payment PAY-46434,java.lang.IllegalStateException,"java.lang.IllegalStateException: Payment already captured; cannot capture twice
+	at com.shop.payment.model.Payment.capture(Payment.java:73)
+	at com.shop.payment.service.PaymentService.capture(PaymentService.java:91)
+	at com.shop.payment.listener.OrderShippedListener.onEvent(OrderShippedListener.java:29)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-03T13:41:24.367931+00:00,inventory-service,StockService,ERROR,ea1fca65-e27a-984d-6548-21d07fcd9eb1,system,Concurrent stock update failed for SKU SKU-3287,org.springframework.orm.ObjectOptimisticLockingFailureException,"org.springframework.orm.ObjectOptimisticLockingFailureException: Row was updated or deleted by another transaction (or unsaved-value mapping was incorrect) : [com.shop.inventory.model.StockItem#771]
+	at org.hibernate.engine.jdbc.batch.internal.BatchingBatch.checkRowCounts(BatchingBatch.java:144)
+	at com.shop.inventory.service.StockService.decrement(StockService.java:49)
+	at com.shop.inventory.service.InventoryService.reserve(InventoryService.java:71)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-03T19:50:58.025629+00:00,inventory-service,StockAllocator,WARN,4e2d6645-6dc7-cac7-fd72-b05096a9954f,kwojcik,Low stock for SKU SKU-2625: 2 units left,,
+2026-12-03T20:04:35.459837+00:00,inventory-service,ProductImportJob,ERROR,8a14be62-295b-4715-c333-e8615fb8d16c,batch-job,Product import failed for SKU SKU-6310,org.springframework.dao.DataIntegrityViolationException,"org.springframework.dao.DataIntegrityViolationException: could not execute statement; SQL [n/a]; constraint [uk_product_sku]
+	at org.springframework.orm.jpa.vendor.HibernateJpaDialect.convertHibernateAccessException(HibernateJpaDialect.java:276)
+	at com.shop.inventory.batch.ProductImportJob.importRow(ProductImportJob.java:58)
+	at com.shop.inventory.batch.ProductImportJob.run(ProductImportJob.java:37)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-03T23:14:41.572869+00:00,payment-service,PaymentService,ERROR,b572f3d0-0b5c-ea6a-4135-7e8c30a900ad,pzielinski,Capture rejected for payment PAY-80575,java.lang.IllegalStateException,"java.lang.IllegalStateException: Payment already captured; cannot capture twice
+	at com.shop.payment.model.Payment.capture(Payment.java:73)
+	at com.shop.payment.service.PaymentService.capture(PaymentService.java:91)
+	at com.shop.payment.listener.OrderShippedListener.onEvent(OrderShippedListener.java:29)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-04T00:29:58.524832+00:00,order-service,OrderRepository,ERROR,b4d7e28e-271e-3ee2-b1a6-b1f1620e99d3,anowak,Order search failed for customer CUST-524,java.sql.SQLSyntaxErrorException,"java.sql.SQLSyntaxErrorException: Unknown column 'o.delivery_region' in 'where clause'
+	at com.mysql.cj.jdbc.exceptions.SQLError.createSQLException(SQLError.java:121)
+	at com.shop.order.repository.OrderSearchRepository.findByRegion(OrderSearchRepository.java:64)
+	at com.shop.order.service.OrderQueryService.search(OrderQueryService.java:33)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-04T01:14:27.411163+00:00,payment-service,PaymentGatewayClient,WARN,dd6ac7b8-6778-043b-c5c5-b37af85e06a1,kwojcik,Retrying payment authorisation for order ORD-10150 (attempt 2 of 3),,
+2026-12-04T02:35:56.983288+00:00,order-service,ShippingClient,WARN,a99f1318-49c8-a43f-7ed7-0ed7b194990b,pzielinski,Shipping API responded slowly (2.8 s) for order ORD-82102,,
+2026-12-04T04:34:29.790920+00:00,order-service,ShippingClient,ERROR,2ef91276-6c00-6f61-23e2-fcb472d8567d,mwisniewska,Shipping label request rejected for order ORD-70637,org.springframework.web.client.HttpClientErrorException$Unauthorized,"org.springframework.web.client.HttpClientErrorException$Unauthorized: 401 Unauthorized: ""{\""error\"":\""invalid_token\""}""
+	at org.springframework.web.client.DefaultResponseErrorHandler.handleError(DefaultResponseErrorHandler.java:106)
+	at com.shop.order.client.ShippingClient.createLabel(ShippingClient.java:48)
+	at com.shop.order.service.FulfilmentService.ship(FulfilmentService.java:71)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-04T04:47:25.725761+00:00,payment-service,PaymentGatewayClient,WARN,e14eb70d-b380-c73a-989d-9d4ae15ca666,mwisniewska,Retrying payment authorisation for order ORD-82848 (attempt 2 of 3),,
+2026-12-04T12:51:12.973504+00:00,order-service,OrderController,ERROR,c083b73a-473b-d358-610e-6a64e1301617,batch-job,Failed to calculate order total for order ORD-65255,java.lang.NullPointerException,"java.lang.NullPointerException: Cannot invoke ""java.math.BigDecimal.multiply(java.math.BigDecimal)"" because the return value of ""com.shop.order.model.OrderLine.getUnitPrice()"" is null
+	at com.shop.order.service.OrderService.calculateTotal(OrderService.java:87)
+	at com.shop.order.service.OrderService.checkout(OrderService.java:52)
+	at com.shop.order.web.OrderController.checkout(OrderController.java:41)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-04T17:20:49.732758+00:00,order-service,OrderService,INFO,afbb411a-a123-5a8c-93b7-a88612f70c97,jkowalski,Order ORD-29887 checked out successfully,,
+2026-12-04T21:27:10.214729+00:00,order-service,OrderController,ERROR,4dcabfb7-001a-9a8b-d56f-03508c459ce2,mwisniewska,Failed to calculate order total for order ORD-37549,java.lang.NullPointerException,"java.lang.NullPointerException: Cannot invoke ""java.math.BigDecimal.multiply(java.math.BigDecimal)"" because the return value of ""com.shop.order.model.OrderLine.getUnitPrice()"" is null
+	at com.shop.order.service.OrderService.calculateTotal(OrderService.java:87)
+	at com.shop.order.service.OrderService.checkout(OrderService.java:52)
+	at com.shop.order.web.OrderController.checkout(OrderController.java:41)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-04T22:30:17.254954+00:00,inventory-service,StockService,INFO,5a104129-54ae-bd1b-8ce6-424dbef59fe6,system,Stock reserved for SKU SKU-5118,,
+2026-12-05T00:10:22.322913+00:00,payment-service,PaymentGatewayClient,ERROR,f7294951-8591-31d2-bbda-02422d174fc9,system,Payment authorisation timed out for order ORD-45400,java.net.SocketTimeoutException,"java.net.SocketTimeoutException: Read timed out
+	at java.base/sun.nio.ch.NioSocketImpl.timedRead(NioSocketImpl.java:288)
+	at com.shop.payment.client.PaymentGatewayClient.authorise(PaymentGatewayClient.java:95)
+	at com.shop.payment.service.PaymentService.authorise(PaymentService.java:58)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-05T01:07:29.342835+00:00,payment-service,PaymentService,ERROR,969b6662-0562-8059-568c-c69b1064005c,kwojcik,Capture rejected for payment PAY-38864,java.lang.IllegalStateException,"java.lang.IllegalStateException: Payment already captured; cannot capture twice
+	at com.shop.payment.model.Payment.capture(Payment.java:73)
+	at com.shop.payment.service.PaymentService.capture(PaymentService.java:91)
+	at com.shop.payment.listener.OrderShippedListener.onEvent(OrderShippedListener.java:29)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-05T03:42:17.174018+00:00,inventory-service,ProductImportJob,INFO,085b15fb-4a8f-f810-784c-2f29980402a2,anowak,"Product import finished: 1240 rows, 0 skipped",,
+2026-12-05T05:44:35.062128+00:00,inventory-service,StockAllocator,ERROR,5408f9ac-6601-ddd0-3170-f437a8f7ef5a,mwisniewska,Stock allocation failed for order ORD-19099,java.lang.ArrayIndexOutOfBoundsException,"java.lang.ArrayIndexOutOfBoundsException: Index 3 out of bounds for length 3
+	at com.shop.inventory.service.StockAllocator.allocate(StockAllocator.java:112)
+	at com.shop.inventory.service.InventoryService.reserve(InventoryService.java:66)
+	at com.shop.inventory.listener.OrderCreatedListener.onEvent(OrderCreatedListener.java:24)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-05T06:38:44.856239+00:00,order-service,OrderController,ERROR,d0a44432-9cd6-c852-714c-7df4e4347d51,system,Failed to calculate order total for order ORD-76162,java.lang.NullPointerException,"java.lang.NullPointerException: Cannot invoke ""java.math.BigDecimal.multiply(java.math.BigDecimal)"" because the return value of ""com.shop.order.model.OrderLine.getUnitPrice()"" is null
+	at com.shop.order.service.OrderService.calculateTotal(OrderService.java:87)
+	at com.shop.order.service.OrderService.checkout(OrderService.java:52)
+	at com.shop.order.web.OrderController.checkout(OrderController.java:41)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-05T07:13:01.743745+00:00,order-service,OrderController,ERROR,06f028ff-a9ba-5a27-907b-fe36978648f8,jkowalski,Failed to calculate order total for order ORD-94246,java.lang.NullPointerException,"java.lang.NullPointerException: Cannot invoke ""java.math.BigDecimal.multiply(java.math.BigDecimal)"" because the return value of ""com.shop.order.model.OrderLine.getUnitPrice()"" is null
+	at com.shop.order.service.OrderService.calculateTotal(OrderService.java:87)
+	at com.shop.order.service.OrderService.checkout(OrderService.java:52)
+	at com.shop.order.web.OrderController.checkout(OrderController.java:41)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-05T07:29:21.040143+00:00,order-service,OrderService,INFO,f1533ae8-670a-cc5c-b321-bf214dd8eb85,mwisniewska,Order ORD-75597 checked out successfully,,
+2026-12-05T08:43:56.218293+00:00,inventory-service,StockAllocator,ERROR,a07295e9-7c0e-8cd8-8573-e793c715b2b9,anowak,Stock allocation failed for order ORD-45992,java.lang.ArrayIndexOutOfBoundsException,"java.lang.ArrayIndexOutOfBoundsException: Index 3 out of bounds for length 3
+	at com.shop.inventory.service.StockAllocator.allocate(StockAllocator.java:112)
+	at com.shop.inventory.service.InventoryService.reserve(InventoryService.java:66)
+	at com.shop.inventory.listener.OrderCreatedListener.onEvent(OrderCreatedListener.java:24)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-05T22:06:26.194503+00:00,inventory-service,StockAllocator,ERROR,2369b584-ff5e-9ff0-ff50-bde4382567b8,kwojcik,Stock allocation failed for order ORD-74686,java.lang.ArrayIndexOutOfBoundsException,"java.lang.ArrayIndexOutOfBoundsException: Index 3 out of bounds for length 3
+	at com.shop.inventory.service.StockAllocator.allocate(StockAllocator.java:112)
+	at com.shop.inventory.service.InventoryService.reserve(InventoryService.java:66)
+	at com.shop.inventory.listener.OrderCreatedListener.onEvent(OrderCreatedListener.java:24)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-06T00:28:03.593962+00:00,inventory-service,ProductImportJob,ERROR,3c835dc0-d944-1fa5-c0e9-ab30ed2662e9,anowak,Product import failed for SKU SKU-4502,org.springframework.dao.DataIntegrityViolationException,"org.springframework.dao.DataIntegrityViolationException: could not execute statement; SQL [n/a]; constraint [uk_product_sku]
+	at org.springframework.orm.jpa.vendor.HibernateJpaDialect.convertHibernateAccessException(HibernateJpaDialect.java:276)
+	at com.shop.inventory.batch.ProductImportJob.importRow(ProductImportJob.java:58)
+	at com.shop.inventory.batch.ProductImportJob.run(ProductImportJob.java:37)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-06T04:31:43.413935+00:00,inventory-service,StockAllocator,WARN,0758e201-561e-16d1-6105-716bab0e664e,pzielinski,Low stock for SKU SKU-4475: 2 units left,,
+2026-12-06T05:24:19.287656+00:00,order-service,OrderController,INFO,5738811d-70c2-903f-7a8d-03aa782a65e0,anowak,Order ORD-16734 created with 3 lines,,
+2026-12-06T05:51:33.742071+00:00,payment-service,PaymentGatewayClient,WARN,7872bdeb-2cd9-4cbb-c19a-d58cc35b1c8c,kwojcik,Retrying payment authorisation for order ORD-95394 (attempt 2 of 3),,
+2026-12-06T16:06:25.654768+00:00,payment-service,PaymentService,INFO,2834e4c0-14c8-b3b4-a911-d19243bfd931,anowak,Payment PAY-19838 authorised,,
+2026-12-06T17:55:52.194145+00:00,order-service,OrderController,ERROR,430f801d-fad4-09e2-a319-dcb4217d65a0,anowak,Failed to calculate order total for order ORD-67912,java.lang.NullPointerException,"java.lang.NullPointerException: Cannot invoke ""java.math.BigDecimal.multiply(java.math.BigDecimal)"" because the return value of ""com.shop.order.model.OrderLine.getUnitPrice()"" is null
+	at com.shop.order.service.OrderService.calculateTotal(OrderService.java:87)
+	at com.shop.order.service.OrderService.checkout(OrderService.java:52)
+	at com.shop.order.web.OrderController.checkout(OrderController.java:41)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-06T18:02:06.797927+00:00,inventory-service,ProductImportJob,INFO,785299f4-175b-a98d-f814-01027de1bdfe,mwisniewska,"Product import finished: 1240 rows, 0 skipped",,
+2026-12-06T19:00:02.786685+00:00,order-service,OrderController,ERROR,ad3c2d6d-1a3d-1fa7-bc89-60a923b8c1e9,system,Failed to calculate order total for order ORD-81482,java.lang.NullPointerException,"java.lang.NullPointerException: Cannot invoke ""java.math.BigDecimal.multiply(java.math.BigDecimal)"" because the return value of ""com.shop.order.model.OrderLine.getUnitPrice()"" is null
+	at com.shop.order.service.OrderService.calculateTotal(OrderService.java:87)
+	at com.shop.order.service.OrderService.checkout(OrderService.java:52)
+	at com.shop.order.web.OrderController.checkout(OrderController.java:41)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-06T22:44:01.025557+00:00,order-service,OrderController,ERROR,3d1a85dd-506e-5a9a-b758-588dab73295b,mwisniewska,Failed to calculate order total for order ORD-61876,java.lang.NullPointerException,"java.lang.NullPointerException: Cannot invoke ""java.math.BigDecimal.multiply(java.math.BigDecimal)"" because the return value of ""com.shop.order.model.OrderLine.getUnitPrice()"" is null
+	at com.shop.order.service.OrderService.calculateTotal(OrderService.java:87)
+	at com.shop.order.service.OrderService.checkout(OrderService.java:52)
+	at com.shop.order.web.OrderController.checkout(OrderController.java:41)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-06T23:13:41.416073+00:00,order-service,OrderController,ERROR,36386821-f6e0-7cc0-6c52-c49f9b49bd26,kwojcik,Failed to calculate order total for order ORD-36365,java.lang.NullPointerException,"java.lang.NullPointerException: Cannot invoke ""java.math.BigDecimal.multiply(java.math.BigDecimal)"" because the return value of ""com.shop.order.model.OrderLine.getUnitPrice()"" is null
+	at com.shop.order.service.OrderService.calculateTotal(OrderService.java:87)
+	at com.shop.order.service.OrderService.checkout(OrderService.java:52)
+	at com.shop.order.web.OrderController.checkout(OrderController.java:41)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-07T00:43:19.737884+00:00,payment-service,PaymentService,ERROR,ee0caeb5-ecfe-db99-2790-cebdbfddc3d9,anowak,Capture rejected for payment PAY-33206,java.lang.IllegalStateException,"java.lang.IllegalStateException: Payment already captured; cannot capture twice
+	at com.shop.payment.model.Payment.capture(Payment.java:73)
+	at com.shop.payment.service.PaymentService.capture(PaymentService.java:91)
+	at com.shop.payment.listener.OrderShippedListener.onEvent(OrderShippedListener.java:29)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-07T01:14:50.782851+00:00,order-service,OrderController,ERROR,9b749245-9b1b-c895-2af4-3ab75e6fea07,system,Failed to calculate order total for order ORD-25012,java.lang.NullPointerException,"java.lang.NullPointerException: Cannot invoke ""java.math.BigDecimal.multiply(java.math.BigDecimal)"" because the return value of ""com.shop.order.model.OrderLine.getUnitPrice()"" is null
+	at com.shop.order.service.OrderService.calculateTotal(OrderService.java:87)
+	at com.shop.order.service.OrderService.checkout(OrderService.java:52)
+	at com.shop.order.web.OrderController.checkout(OrderController.java:41)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-07T02:31:49.672213+00:00,payment-service,PaymentGatewayClient,ERROR,9e87e04c-a208-6977-a9f2-533683f4a9a9,mwisniewska,Payment authorisation timed out for order ORD-22240,java.net.SocketTimeoutException,"java.net.SocketTimeoutException: Read timed out
+	at java.base/sun.nio.ch.NioSocketImpl.timedRead(NioSocketImpl.java:288)
+	at com.shop.payment.client.PaymentGatewayClient.authorise(PaymentGatewayClient.java:95)
+	at com.shop.payment.service.PaymentService.authorise(PaymentService.java:58)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-07T03:20:23.167028+00:00,payment-service,PaymentGatewayClient,ERROR,94a1875d-2db6-9edb-42de-ffccf86c2ca2,mwisniewska,Payment authorisation timed out for order ORD-15014,java.net.SocketTimeoutException,"java.net.SocketTimeoutException: Read timed out
+	at java.base/sun.nio.ch.NioSocketImpl.timedRead(NioSocketImpl.java:288)
+	at com.shop.payment.client.PaymentGatewayClient.authorise(PaymentGatewayClient.java:95)
+	at com.shop.payment.service.PaymentService.authorise(PaymentService.java:58)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-07T11:46:31.908481+00:00,payment-service,PaymentService,INFO,3d85de89-c217-1429-8e20-07247d137018,system,Payment PAY-74332 authorised,,
+2026-12-07T12:01:37.707297+00:00,order-service,OrderService,INFO,892e6161-be2d-740a-1e9b-23bc50c7c006,batch-job,Order ORD-34267 checked out successfully,,
+2026-12-07T13:39:30.146305+00:00,inventory-service,ProductImportJob,ERROR,af42e12f-3838-b326-8e94-4239b02b61c4,mwisniewska,Product import failed for SKU SKU-6168,org.springframework.dao.DataIntegrityViolationException,"org.springframework.dao.DataIntegrityViolationException: could not execute statement; SQL [n/a]; constraint [uk_product_sku]
+	at org.springframework.orm.jpa.vendor.HibernateJpaDialect.convertHibernateAccessException(HibernateJpaDialect.java:276)
+	at com.shop.inventory.batch.ProductImportJob.importRow(ProductImportJob.java:58)
+	at com.shop.inventory.batch.ProductImportJob.run(ProductImportJob.java:37)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-07T16:25:21.612965+00:00,inventory-service,ProductImportJob,ERROR,a25d6b29-afff-cfd2-341e-f40b57c700aa,batch-job,Product import failed for SKU SKU-5114,org.springframework.dao.DataIntegrityViolationException,"org.springframework.dao.DataIntegrityViolationException: could not execute statement; SQL [n/a]; constraint [uk_product_sku]
+	at org.springframework.orm.jpa.vendor.HibernateJpaDialect.convertHibernateAccessException(HibernateJpaDialect.java:276)
+	at com.shop.inventory.batch.ProductImportJob.importRow(ProductImportJob.java:58)
+	at com.shop.inventory.batch.ProductImportJob.run(ProductImportJob.java:37)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-07T18:10:57.296334+00:00,inventory-service,ProductImportJob,ERROR,f42d47cc-00d4-af59-7427-3ca3287d06ca,system,Product import failed for SKU SKU-9317,org.springframework.dao.DataIntegrityViolationException,"org.springframework.dao.DataIntegrityViolationException: could not execute statement; SQL [n/a]; constraint [uk_product_sku]
+	at org.springframework.orm.jpa.vendor.HibernateJpaDialect.convertHibernateAccessException(HibernateJpaDialect.java:276)
+	at com.shop.inventory.batch.ProductImportJob.importRow(ProductImportJob.java:58)
+	at com.shop.inventory.batch.ProductImportJob.run(ProductImportJob.java:37)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-07T18:23:16.131920+00:00,order-service,OrderRepository,ERROR,43e42caf-8181-a8cc-3691-47eb89a2688b,anowak,Order search failed for customer CUST-170,java.sql.SQLSyntaxErrorException,"java.sql.SQLSyntaxErrorException: Unknown column 'o.delivery_region' in 'where clause'
+	at com.mysql.cj.jdbc.exceptions.SQLError.createSQLException(SQLError.java:121)
+	at com.shop.order.repository.OrderSearchRepository.findByRegion(OrderSearchRepository.java:64)
+	at com.shop.order.service.OrderQueryService.search(OrderQueryService.java:33)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-08T02:45:09.028035+00:00,payment-service,PaymentGatewayClient,ERROR,877409a9-77d2-1e02-ff01-cf99988c24c9,mwisniewska,Payment authorisation timed out for order ORD-82512,java.net.SocketTimeoutException,"java.net.SocketTimeoutException: Read timed out
+	at java.base/sun.nio.ch.NioSocketImpl.timedRead(NioSocketImpl.java:288)
+	at com.shop.payment.client.PaymentGatewayClient.authorise(PaymentGatewayClient.java:95)
+	at com.shop.payment.service.PaymentService.authorise(PaymentService.java:58)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-08T05:32:59.339178+00:00,payment-service,PaymentService,ERROR,11a72609-5edd-bbbf-a959-76636daa2e68,kwojcik,Capture rejected for payment PAY-11658,java.lang.IllegalStateException,"java.lang.IllegalStateException: Payment already captured; cannot capture twice
+	at com.shop.payment.model.Payment.capture(Payment.java:73)
+	at com.shop.payment.service.PaymentService.capture(PaymentService.java:91)
+	at com.shop.payment.listener.OrderShippedListener.onEvent(OrderShippedListener.java:29)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-08T05:57:33.751928+00:00,inventory-service,StockAllocator,ERROR,dd2467ac-778e-edb3-693d-ffbc6c6fa611,system,Stock allocation failed for order ORD-17100,java.lang.ArrayIndexOutOfBoundsException,"java.lang.ArrayIndexOutOfBoundsException: Index 3 out of bounds for length 3
+	at com.shop.inventory.service.StockAllocator.allocate(StockAllocator.java:112)
+	at com.shop.inventory.service.InventoryService.reserve(InventoryService.java:66)
+	at com.shop.inventory.listener.OrderCreatedListener.onEvent(OrderCreatedListener.java:24)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-08T09:45:10.067297+00:00,inventory-service,ProductImportJob,INFO,da09dfa0-5282-8d80-44b5-91f797ac6aa8,anowak,"Product import finished: 1240 rows, 0 skipped",,
+2026-12-08T11:25:08.222034+00:00,order-service,OrderController,ERROR,4ca415ea-8dfa-6a56-d12d-bc9aaaf91531,system,Failed to calculate order total for order ORD-23577,java.lang.NullPointerException,"java.lang.NullPointerException: Cannot invoke ""java.math.BigDecimal.multiply(java.math.BigDecimal)"" because the return value of ""com.shop.order.model.OrderLine.getUnitPrice()"" is null
+	at com.shop.order.service.OrderService.calculateTotal(OrderService.java:87)
+	at com.shop.order.service.OrderService.checkout(OrderService.java:52)
+	at com.shop.order.web.OrderController.checkout(OrderController.java:41)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-08T11:29:41.887469+00:00,inventory-service,StockAllocator,ERROR,aefcfad8-efc8-9849-b3aa-7efe4458a885,system,Stock allocation failed for order ORD-19358,java.lang.ArrayIndexOutOfBoundsException,"java.lang.ArrayIndexOutOfBoundsException: Index 3 out of bounds for length 3
+	at com.shop.inventory.service.StockAllocator.allocate(StockAllocator.java:112)
+	at com.shop.inventory.service.InventoryService.reserve(InventoryService.java:66)
+	at com.shop.inventory.listener.OrderCreatedListener.onEvent(OrderCreatedListener.java:24)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-08T11:49:53.628694+00:00,inventory-service,ProductImportJob,ERROR,7c5308bf-6f92-f25e-45df-16b6382c043f,jkowalski,Product import failed for SKU SKU-7624,org.springframework.dao.DataIntegrityViolationException,"org.springframework.dao.DataIntegrityViolationException: could not execute statement; SQL [n/a]; constraint [uk_product_sku]
+	at org.springframework.orm.jpa.vendor.HibernateJpaDialect.convertHibernateAccessException(HibernateJpaDialect.java:276)
+	at com.shop.inventory.batch.ProductImportJob.importRow(ProductImportJob.java:58)
+	at com.shop.inventory.batch.ProductImportJob.run(ProductImportJob.java:37)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-08T14:16:43.781521+00:00,payment-service,PaymentGatewayClient,ERROR,60e7a113-ec1b-8ca1-f91e-1d4c1ff49b78,jkowalski,Payment authorisation timed out for order ORD-82357,java.net.SocketTimeoutException,"java.net.SocketTimeoutException: Read timed out
+	at java.base/sun.nio.ch.NioSocketImpl.timedRead(NioSocketImpl.java:288)
+	at com.shop.payment.client.PaymentGatewayClient.authorise(PaymentGatewayClient.java:95)
+	at com.shop.payment.service.PaymentService.authorise(PaymentService.java:58)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-08T18:48:52.080210+00:00,order-service,ShippingClient,ERROR,c37459ee-f50b-ea63-371e-cd7b27cd8130,mwisniewska,Shipping label request rejected for order ORD-23396,org.springframework.web.client.HttpClientErrorException$Unauthorized,"org.springframework.web.client.HttpClientErrorException$Unauthorized: 401 Unauthorized: ""{\""error\"":\""invalid_token\""}""
+	at org.springframework.web.client.DefaultResponseErrorHandler.handleError(DefaultResponseErrorHandler.java:106)
+	at com.shop.order.client.ShippingClient.createLabel(ShippingClient.java:48)
+	at com.shop.order.service.FulfilmentService.ship(FulfilmentService.java:71)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-08T21:41:10.067303+00:00,order-service,OrderController,ERROR,20a04502-6e06-8097-25e9-79778d7248e2,jkowalski,Failed to calculate order total for order ORD-50404,java.lang.NullPointerException,"java.lang.NullPointerException: Cannot invoke ""java.math.BigDecimal.multiply(java.math.BigDecimal)"" because the return value of ""com.shop.order.model.OrderLine.getUnitPrice()"" is null
+	at com.shop.order.service.OrderService.calculateTotal(OrderService.java:87)
+	at com.shop.order.service.OrderService.checkout(OrderService.java:52)
+	at com.shop.order.web.OrderController.checkout(OrderController.java:41)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-08T22:59:59.859502+00:00,order-service,OrderController,INFO,40181c6e-9a8c-fa3c-5283-aac7bc0a6a5d,jkowalski,Order ORD-21970 created with 3 lines,,
+2026-12-09T02:56:58.490175+00:00,order-service,ShippingClient,WARN,0f44704f-1247-ea4e-2469-98e8d39e198b,anowak,Shipping API responded slowly (2.8 s) for order ORD-50319,,
+2026-12-09T06:10:24.590109+00:00,payment-service,PaymentService,INFO,96fc734d-a003-cd28-ca8f-3653c9af18f8,system,Payment PAY-25043 authorised,,
+2026-12-09T06:17:36.086677+00:00,order-service,OrderController,ERROR,1bac27a7-b386-f7a4-c991-603f28c13091,pzielinski,Failed to calculate order total for order ORD-15075,java.lang.NullPointerException,"java.lang.NullPointerException: Cannot invoke ""java.math.BigDecimal.multiply(java.math.BigDecimal)"" because the return value of ""com.shop.order.model.OrderLine.getUnitPrice()"" is null
+	at com.shop.order.service.OrderService.calculateTotal(OrderService.java:87)
+	at com.shop.order.service.OrderService.checkout(OrderService.java:52)
+	at com.shop.order.web.OrderController.checkout(OrderController.java:41)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-09T06:57:21.363320+00:00,order-service,ShippingClient,WARN,7c16128d-b2c0-8394-e17f-29e170286046,jkowalski,Shipping API responded slowly (2.8 s) for order ORD-13783,,
+2026-12-09T07:12:30.711703+00:00,payment-service,PaymentGatewayClient,ERROR,b0cc1b3b-9793-b9b4-1374-814632c5bd89,batch-job,Payment authorisation timed out for order ORD-92213,java.net.SocketTimeoutException,"java.net.SocketTimeoutException: Read timed out
+	at java.base/sun.nio.ch.NioSocketImpl.timedRead(NioSocketImpl.java:288)
+	at com.shop.payment.client.PaymentGatewayClient.authorise(PaymentGatewayClient.java:95)
+	at com.shop.payment.service.PaymentService.authorise(PaymentService.java:58)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-09T07:15:09.043859+00:00,order-service,OrderController,ERROR,15ed6269-1429-6c07-f26b-4776913e4de2,system,Failed to calculate order total for order ORD-73699,java.lang.NullPointerException,"java.lang.NullPointerException: Cannot invoke ""java.math.BigDecimal.multiply(java.math.BigDecimal)"" because the return value of ""com.shop.order.model.OrderLine.getUnitPrice()"" is null
+	at com.shop.order.service.OrderService.calculateTotal(OrderService.java:87)
+	at com.shop.order.service.OrderService.checkout(OrderService.java:52)
+	at com.shop.order.web.OrderController.checkout(OrderController.java:41)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-09T11:21:57.215095+00:00,order-service,ShippingClient,ERROR,4f2d4796-81d2-c7de-4ce1-eb90e6697833,system,Shipping label request rejected for order ORD-63528,org.springframework.web.client.HttpClientErrorException$Unauthorized,"org.springframework.web.client.HttpClientErrorException$Unauthorized: 401 Unauthorized: ""{\""error\"":\""invalid_token\""}""
+	at org.springframework.web.client.DefaultResponseErrorHandler.handleError(DefaultResponseErrorHandler.java:106)
+	at com.shop.order.client.ShippingClient.createLabel(ShippingClient.java:48)
+	at com.shop.order.service.FulfilmentService.ship(FulfilmentService.java:71)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-09T15:29:29.572489+00:00,order-service,OrderRepository,ERROR,958ca9ba-0cd6-20c2-0ea2-622b504867ba,pzielinski,Order search failed for customer CUST-973,java.sql.SQLSyntaxErrorException,"java.sql.SQLSyntaxErrorException: Unknown column 'o.delivery_region' in 'where clause'
+	at com.mysql.cj.jdbc.exceptions.SQLError.createSQLException(SQLError.java:121)
+	at com.shop.order.repository.OrderSearchRepository.findByRegion(OrderSearchRepository.java:64)
+	at com.shop.order.service.OrderQueryService.search(OrderQueryService.java:33)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885)"
+2026-12-09T17:56:46.360090+00:00,payment-service,PaymentGatewayClient,WARN,3a3c563e-4bd6-cee6-31b1-b099d52721e7,mwisniewska,Retrying payment authorisation for order ORD-33519 (attempt 2 of 3),,
