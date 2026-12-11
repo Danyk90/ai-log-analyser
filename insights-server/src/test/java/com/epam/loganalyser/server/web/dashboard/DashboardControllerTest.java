@@ -1,11 +1,13 @@
 package com.epam.loganalyser.server.web.dashboard;
 
+import com.epam.loganalyser.server.analysis.AnalysisOutcome;
 import com.epam.loganalyser.server.analysis.AnalysisService;
 import com.epam.loganalyser.server.domain.AiInsight;
 import com.epam.loganalyser.server.domain.AiInsightRepository;
 import com.epam.loganalyser.server.domain.ErrorEvent;
 import com.epam.loganalyser.server.domain.ErrorEventRepository;
 import com.epam.loganalyser.server.domain.ErrorGroup;
+import com.epam.loganalyser.server.domain.ErrorGroupNotFoundException;
 import com.epam.loganalyser.server.domain.ErrorGroupRepository;
 import com.epam.loganalyser.server.domain.Severity;
 import org.junit.jupiter.api.Test;
@@ -100,13 +102,28 @@ class DashboardControllerTest {
 
     @Test
     void analyzeRunsAnalysisAndRedirectsToDetail() throws Exception {
-        when(groupRepository.existsById(FINGERPRINT)).thenReturn(true);
-        when(analysisService.analyze(FINGERPRINT)).thenReturn(true);
+        when(analysisService.analyze(FINGERPRINT)).thenReturn(AnalysisOutcome.ANALYZED);
 
         mockMvc.perform(post("/errors/" + FINGERPRINT + "/analyze"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/errors/" + FINGERPRINT))
                 .andExpect(flash().attribute("notice", "AI analysis complete."));
         verify(analysisService).analyze(FINGERPRINT);
+    }
+
+    @Test
+    void analyzeFailureShowsRetryNotice() throws Exception {
+        when(analysisService.analyze(FINGERPRINT)).thenReturn(AnalysisOutcome.FAILED);
+
+        mockMvc.perform(post("/errors/" + FINGERPRINT + "/analyze"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute("notice", "AI analysis failed. Check the server log and try again."));
+    }
+
+    @Test
+    void analyzeUnknownGroupIsNotFound() throws Exception {
+        when(analysisService.analyze("missing")).thenThrow(new ErrorGroupNotFoundException("missing"));
+
+        mockMvc.perform(post("/errors/missing/analyze")).andExpect(status().isNotFound());
     }
 }

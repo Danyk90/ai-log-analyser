@@ -1,18 +1,18 @@
 package com.epam.loganalyser.server.web.dashboard;
 
+import com.epam.loganalyser.server.analysis.AnalysisOutcome;
 import com.epam.loganalyser.server.analysis.AnalysisService;
 import com.epam.loganalyser.server.domain.AiInsight;
 import com.epam.loganalyser.server.domain.AiInsightRepository;
 import com.epam.loganalyser.server.domain.ErrorEventRepository;
 import com.epam.loganalyser.server.domain.ErrorGroup;
+import com.epam.loganalyser.server.domain.ErrorGroupNotFoundException;
 import com.epam.loganalyser.server.domain.ErrorGroupRepository;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
@@ -53,7 +53,7 @@ public class DashboardController {
     @GetMapping("/errors/{fingerprint}")
     public String detail(@PathVariable String fingerprint, Model model) {
         ErrorGroup group = groupRepository.findById(fingerprint)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown error group"));
+                .orElseThrow(() -> new ErrorGroupNotFoundException(fingerprint));
         model.addAttribute("group", group);
         model.addAttribute("insight", insightRepository.findByFingerprint(fingerprint).orElse(null));
         model.addAttribute("events", eventRepository.findTop10ByFingerprintOrderByOccurredAtDesc(fingerprint));
@@ -65,11 +65,8 @@ public class DashboardController {
      */
     @PostMapping("/errors/{fingerprint}/analyze")
     public String analyze(@PathVariable String fingerprint, RedirectAttributes redirect) {
-        if (!groupRepository.existsById(fingerprint)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown error group");
-        }
-        boolean analysed = analysisService.analyze(fingerprint);
-        redirect.addFlashAttribute("notice", analysed
+        AnalysisOutcome outcome = analysisService.analyze(fingerprint);
+        redirect.addFlashAttribute("notice", outcome == AnalysisOutcome.ANALYZED
                 ? "AI analysis complete."
                 : "AI analysis failed. Check the server log and try again.");
         return "redirect:/errors/" + fingerprint;

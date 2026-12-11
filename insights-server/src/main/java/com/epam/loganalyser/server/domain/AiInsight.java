@@ -65,6 +65,21 @@ public class AiInsight {
         this.createdAt = createdAt;
     }
 
+    /**
+     * Replaces this insight with the result of a new analysis. {@code createdAt} becomes the time of that analysis.
+     */
+    public void update(String summary, String rootCause, String suggestedFix, Severity severity,
+                       BigDecimal confidence, String model, Integer analysisMs, LocalDateTime createdAt) {
+        this.summary = summary;
+        this.rootCause = rootCause;
+        this.suggestedFix = suggestedFix;
+        this.severity = severity;
+        this.confidence = confidence;
+        this.model = model;
+        this.analysisMs = analysisMs;
+        this.createdAt = createdAt;
+    }
+
     public Long getId() {
         return id;
     }

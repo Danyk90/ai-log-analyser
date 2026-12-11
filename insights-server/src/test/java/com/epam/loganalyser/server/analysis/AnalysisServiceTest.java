@@ -9,6 +9,7 @@ import com.epam.loganalyser.server.domain.AiInsightRepository;
 import com.epam.loganalyser.server.domain.ErrorEvent;
 import com.epam.loganalyser.server.domain.ErrorEventRepository;
 import com.epam.loganalyser.server.domain.ErrorGroup;
+import com.epam.loganalyser.server.domain.ErrorGroupNotFoundException;
 import com.epam.loganalyser.server.domain.ErrorGroupRepository;
 import com.epam.loganalyser.server.domain.GroupStatus;
 import com.epam.loganalyser.server.domain.Severity;
@@ -26,7 +27,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
-import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.function.Consumer;
 
@@ -77,9 +77,9 @@ class AnalysisServiceTest {
                 Severity.HIGH, new BigDecimal("0.80"), "gpt-test"));
         when(insightRepository.findByFingerprint(FINGERPRINT)).thenReturn(Optional.empty());
 
-        boolean analysed = service.analyze(FINGERPRINT);
+        AnalysisOutcome outcome = service.analyze(FINGERPRINT);
 
-        assertThat(analysed).isTrue();
+        assertThat(outcome).isEqualTo(AnalysisOutcome.ANALYZED);
         ArgumentCaptor<AiInsight> insight = ArgumentCaptor.forClass(AiInsight.class);
         verify(insightRepository).save(insight.capture());
         assertThat(insight.getValue().getFingerprint()).isEqualTo(FINGERPRINT);
@@ -108,11 +108,41 @@ class AnalysisServiceTest {
         givenGroupWithEvent();
         when(insightClient.explain(any())).thenThrow(new InsightException("DIAL returned HTTP 503"));
 
-        boolean analysed = service.analyze(FINGERPRINT);
+        AnalysisOutcome outcome = service.analyze(FINGERPRINT);
 
-        assertThat(analysed).isFalse();
+        assertThat(outcome).isEqualTo(AnalysisOutcome.FAILED);
         assertThat(group.getStatus()).isEqualTo(GroupStatus.ANALYSIS_FAILED);
         verify(insightRepository, never()).save(any());
+    }
+
+    @Test
+    void updatesExistingInsightInPlace() {
+        givenGroupWithEvent();
+        AiInsight existing = new AiInsight(FINGERPRINT, "Old summary", "Old cause", "Old fix", Severity.LOW,
+                new BigDecimal("0.20"), "old-model", 100, LocalDateTime.of(2026, 12, 10, 9, 0));
+        when(insightRepository.findByFingerprint(FINGERPRINT)).thenReturn(Optional.of(existing));
+        when(insightClient.explain(any())).thenReturn(new InsightResult("New summary", "New cause", "New fix",
+                Severity.CRITICAL, new BigDecimal("0.90"), "gpt-test"));
+
+        AnalysisOutcome outcome = service.analyze(FINGERPRINT);
+
+        assertThat(outcome).isEqualTo(AnalysisOutcome.ANALYZED);
+        verify(insightRepository, never()).save(any());
+        verify(insightRepository, never()).delete(any());
+        assertThat(existing.getSummary()).isEqualTo("New summary");
+        assertThat(existing.getSeverity()).isEqualTo(Severity.CRITICAL);
+        assertThat(existing.getModel()).isEqualTo("gpt-test");
+        assertThat(existing.getCreatedAt()).isEqualTo(LocalDateTime.of(2026, 12, 11, 10, 0));
+        assertThat(group.getStatus()).isEqualTo(GroupStatus.ANALYZED);
+    }
+
+    @Test
+    void unexpectedErrorsPropagateAndLeaveStatusUnchanged() {
+        givenGroupWithEvent();
+        when(insightClient.explain(any())).thenThrow(new IllegalStateException("bug"));
+
+        assertThatThrownBy(() -> service.analyze(FINGERPRINT)).isInstanceOf(IllegalStateException.class);
+        assertThat(group.getStatus()).isEqualTo(GroupStatus.NEW);
     }
 
     @Test
@@ -130,7 +160,7 @@ class AnalysisServiceTest {
     void rejectsUnknownGroup() {
         when(groupRepository.findById(FINGERPRINT)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.analyze(FINGERPRINT)).isInstanceOf(NoSuchElementException.class);
+        assertThatThrownBy(() -> service.analyze(FINGERPRINT)).isInstanceOf(ErrorGroupNotFoundException.class);
         verify(insightClient, never()).explain(any());
     }
 

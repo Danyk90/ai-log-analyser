@@ -3,12 +3,8 @@ package com.epam.loganalyser.server.web.api;
 import com.epam.loganalyser.server.ai.AiProperties;
 import com.epam.loganalyser.server.ai.ErrorContext;
 import com.epam.loganalyser.server.ai.InsightClient;
-import com.epam.loganalyser.server.ai.InsightException;
 import com.epam.loganalyser.server.ai.InsightResult;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ProblemDetail;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -38,11 +34,6 @@ public class InsightPreviewController {
         long started = clock.millis();
         InsightResult insight = insightClient.explain(error);
         return new InsightPreview(properties.provider(), clock.millis() - started, insight);
-    }
-
-    @ExceptionHandler(InsightException.class)
-    ProblemDetail handleInsightFailure(InsightException e) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY, e.getMessage());
     }
 
     public record InsightPreview(String provider, long analysisMs, InsightResult insight) {

@@ -45,6 +45,9 @@ public class ErrorIngestionService {
     /**
      * Synchronized so two first occurrences of the same error cannot both create its group.
      * Enough for a single-instance POC; a shared database would need an upsert instead.
+     *
+     * <p>Uses {@link TransactionTemplate} rather than {@code @Transactional} on purpose: the lock must cover
+     * the commit, and the event must be published only after it, so the analysis sees the stored data.
      */
     public synchronized IngestResult ingest(ErrorEventRequest request) {
         String fingerprint = fingerprinter.fingerprint(request.appName(), request.exceptionClass(), request.stackTrace());

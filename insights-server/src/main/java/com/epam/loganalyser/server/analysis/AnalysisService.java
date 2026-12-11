@@ -2,12 +2,14 @@ package com.epam.loganalyser.server.analysis;
 
 import com.epam.loganalyser.server.ai.ErrorContext;
 import com.epam.loganalyser.server.ai.InsightClient;
+import com.epam.loganalyser.server.ai.InsightException;
 import com.epam.loganalyser.server.ai.InsightResult;
 import com.epam.loganalyser.server.domain.AiInsight;
 import com.epam.loganalyser.server.domain.AiInsightRepository;
 import com.epam.loganalyser.server.domain.ErrorEvent;
 import com.epam.loganalyser.server.domain.ErrorEventRepository;
 import com.epam.loganalyser.server.domain.ErrorGroup;
+import com.epam.loganalyser.server.domain.ErrorGroupNotFoundException;
 import com.epam.loganalyser.server.domain.ErrorGroupRepository;
 import com.epam.loganalyser.server.domain.GroupStatus;
 import com.epam.loganalyser.server.ingest.NewErrorGroupEvent;
@@ -20,7 +22,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
-import java.util.NoSuchElementException;
 
 /**
  * Runs the AI analysis of an error group and stores the result.
@@ -61,37 +62,39 @@ public class AnalysisService {
     }
 
     /**
-     * Calls the AI for the group's latest event. On failure the group is marked
-     * {@link GroupStatus#ANALYSIS_FAILED} so it can be retried from the dashboard.
+     * Calls the AI for the group's latest event and stores the insight. Only AI failures are handled
+     * here: the group is marked {@link GroupStatus#ANALYSIS_FAILED} so it can be retried from the dashboard.
+     * Any other exception is a bug and propagates.
      *
-     * @return {@code true} if an insight was stored
+     * <p>The AI call runs outside a transaction, so a slow model never holds a database connection;
+     * only the writes are transactional.
+     *
+     * @throws ErrorGroupNotFoundException if no group exists for the fingerprint
      */
-    public boolean analyze(String fingerprint) {
+    public AnalysisOutcome analyze(String fingerprint) {
         ErrorGroup group = groupRepository.findById(fingerprint)
-                .orElseThrow(() -> new NoSuchElementException("Unknown error group " + fingerprint));
+                .orElseThrow(() -> new ErrorGroupNotFoundException(fingerprint));
         ErrorEvent latest = eventRepository.findFirstByFingerprintOrderByOccurredAtDesc(fingerprint)
-                .orElseThrow(() -> new NoSuchElementException("No events for error group " + fingerprint));
+                .orElseThrow(() -> new IllegalStateException("Error group " + fingerprint + " has no events"));
 
         long started = clock.millis();
         InsightResult result;
         try {
             result = insightClient.explain(new ErrorContext(
                     group.getAppName(), group.getExceptionClass(), latest.getMessage(), latest.getStackTrace()));
-        } catch (RuntimeException e) {
+        } catch (InsightException e) {
             log.warn("AI analysis failed for {}: {}", fingerprint, e.getMessage(), e);
             updateStatus(fingerprint, GroupStatus.ANALYSIS_FAILED);
-            return false;
+            return AnalysisOutcome.FAILED;
         }
         int analysisMs = (int) (clock.millis() - started);
 
         transactionTemplate.executeWithoutResult(status -> {
-            insightRepository.findByFingerprint(fingerprint).ifPresent(insightRepository::delete);
-            insightRepository.flush();
-            insightRepository.save(toInsight(fingerprint, result, analysisMs));
+            saveInsight(fingerprint, result, analysisMs);
             groupRepository.findById(fingerprint).ifPresent(g -> g.setStatus(GroupStatus.ANALYZED));
         });
-        log.info("Analysed {} with {} in {} ms", fingerprint, result.model(), analysisMs);
-        return true;
+        log.info("Analyzed {} with {} in {} ms", fingerprint, result.model(), analysisMs);
+        return AnalysisOutcome.ANALYZED;
     }
 
     private void updateStatus(String fingerprint, GroupStatus status) {
@@ -99,17 +102,17 @@ public class AnalysisService {
                 tx -> groupRepository.findById(fingerprint).ifPresent(g -> g.setStatus(status)));
     }
 
-    private AiInsight toInsight(String fingerprint, InsightResult result, int analysisMs) {
-        return new AiInsight(
-                fingerprint,
-                truncate(result.summary(), MAX_SUMMARY_LENGTH),
-                truncate(result.rootCause(), MAX_DETAIL_LENGTH),
-                truncate(result.suggestedFix(), MAX_DETAIL_LENGTH),
-                result.severity(),
-                result.confidence(),
-                result.model(),
-                analysisMs,
-                LocalDateTime.now(clock));
+    /** Updates the group's existing insight in place, or creates the first one. */
+    private void saveInsight(String fingerprint, InsightResult result, int analysisMs) {
+        String summary = truncate(result.summary(), MAX_SUMMARY_LENGTH);
+        String rootCause = truncate(result.rootCause(), MAX_DETAIL_LENGTH);
+        String suggestedFix = truncate(result.suggestedFix(), MAX_DETAIL_LENGTH);
+        LocalDateTime analyzedAt = LocalDateTime.now(clock);
+        insightRepository.findByFingerprint(fingerprint).ifPresentOrElse(
+                existing -> existing.update(summary, rootCause, suggestedFix, result.severity(),
+                        result.confidence(), result.model(), analysisMs, analyzedAt),
+                () -> insightRepository.save(new AiInsight(fingerprint, summary, rootCause, suggestedFix,
+                        result.severity(), result.confidence(), result.model(), analysisMs, analyzedAt)));
     }
 
     private static String truncate(String value, int maxLength) {
