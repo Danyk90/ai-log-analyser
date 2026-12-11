@@ -1,5 +1,9 @@
 server:
   port: 8080
+  servlet:
+    session:
+      # Keep session IDs (used for dashboard flash messages) out of redirect URLs
+      tracking-modes: cookie
 
 spring:
   application:
