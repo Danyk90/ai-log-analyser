@@ -35,6 +35,7 @@ CREATE TABLE ai_insight (
     severity         VARCHAR(10)   NOT NULL CHECK (severity IN ('LOW', 'MEDIUM', 'HIGH', 'CRITICAL')),
     confidence       DECIMAL(3, 2) CHECK (confidence BETWEEN 0 AND 1),
     model            VARCHAR(100),
+    analysis_ms      INTEGER,
     created_at       TIMESTAMP     NOT NULL
 );
 

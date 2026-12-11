@@ -1,0 +1,43 @@
+server:
+  port: 8080
+  servlet:
+    session:
+      # Keep session IDs (used for dashboard flash messages) out of redirect URLs
+      tracking-modes: cookie
+
+spring:
+  application:
+    name: insights-server
+  config:
+    # Local secrets (DIAL_*), from the repo root or the working directory. Never committed.
+    import: "optional:file:../.env[.properties],optional:file:.env[.properties]"
+  datasource:
+    url: jdbc:h2:mem:loginsight;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+      data-locations: classpath:seed.sql
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+  h2:
+    console:
+      enabled: true
+  http:
+    client:
+      connect-timeout: 5s
+      read-timeout: 60s
+
+insight:
+  ai:
+    # stub (no network, canned answer) or dial (real LLM through EPAM DIAL)
+    provider: ${INSIGHT_AI_PROVIDER:stub}
+    dial:
+      url: ${DIAL_URL:}
+      api-key: ${DIAL_API_KEY:}
+      model: ${DIAL_MODEL:}
+      api-version: ${DIAL_API_VERSION:}

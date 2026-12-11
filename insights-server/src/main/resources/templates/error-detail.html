@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Error detail · AI Log Insight</title>
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+</head>
+<body>
+<header><a th:href="@{/}">AI Log Insight</a></header>
+<main>
+    <p><a th:href="@{/}">&larr; All errors</a></p>
+
+    <div class="notice" th:if="${notice}" th:text="${notice}">AI analysis complete.</div>
+
+    <h1 class="mono" th:text="${group.exceptionClass}">java.lang.NullPointerException</h1>
+    <div class="meta muted">
+        <span>App: <strong th:text="${group.appName}">order-service</strong></span>
+        <span>Occurrences: <strong th:text="${group.occurrences}">3</strong></span>
+        <span>First seen: <span class="mono" th:text="${#temporals.format(group.firstSeen, 'yyyy-MM-dd HH:mm')}"></span></span>
+        <span>Last seen: <span class="mono" th:text="${#temporals.format(group.lastSeen, 'yyyy-MM-dd HH:mm')}"></span></span>
+        <span>Fingerprint: <span class="mono" th:text="${group.fingerprint}"></span></span>
+        <span class="badge" th:classappend="'status-' + ${group.status}" th:text="${group.status}">NEW</span>
+    </div>
+
+    <div class="card" style="margin-top: 16px">
+        <h2>AI insight</h2>
+        <th:block th:if="${insight != null}">
+            <dl class="insight">
+                <dt>Summary</dt>
+                <dd th:text="${insight.summary}">Summary</dd>
+                <dt>Root cause</dt>
+                <dd th:text="${insight.rootCause}">Root cause</dd>
+                <dt>Suggested fix</dt>
+                <dd th:text="${insight.suggestedFix}">Suggested fix</dd>
+                <dt>Severity</dt>
+                <dd><span class="badge" th:classappend="'sev-' + ${insight.severity}" th:text="${insight.severity}">HIGH</span></dd>
+                <dt>Confidence</dt>
+                <dd th:text="${insight.confidence != null} ? ${#numbers.formatPercent(insight.confidence, 1, 0)} : '-'">90%</dd>
+            </dl>
+            <div class="meta muted">
+                <span>Model: <span class="mono" th:text="${insight.model}">gpt</span></span>
+                <span th:if="${insight.analysisMs != null}">Analysis time: <span th:text="${insight.analysisMs} + ' ms'">1200 ms</span></span>
+                <span>Analysed: <span class="mono" th:text="${#temporals.format(insight.createdAt, 'yyyy-MM-dd HH:mm:ss')}"></span></span>
+            </div>
+        </th:block>
+        <p th:if="${insight == null and group.status.name() == 'NEW'}" class="muted">Not analysed yet. If this error just arrived, refresh in a few seconds.</p>
+        <p th:if="${insight == null and group.status.name() == 'ANALYSIS_FAILED'}" class="status-ANALYSIS_FAILED">The last AI analysis failed.</p>
+        <form method="post" th:action="@{/errors/{fp}/analyze(fp=${group.fingerprint})}" style="margin-top: 12px">
+            <button type="submit" th:text="${insight == null} ? 'Analyze now' : 'Re-analyze'">Analyze now</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Recent occurrences</h2>
+        <table>
+            <thead>
+            <tr>
+                <th>Time (UTC)</th>
+                <th class="hide-small">Component</th>
+                <th>Message</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="event : ${events}">
+                <td class="mono" th:text="${#temporals.format(event.occurredAt, 'yyyy-MM-dd HH:mm:ss')}"></td>
+                <td class="hide-small" th:text="${event.component}">CheckoutService</td>
+                <td th:text="${event.message}">Checkout failed</td>
+            </tr>
+            </tbody>
+        </table>
+        <details th:if="${!events.isEmpty()}" style="margin-top: 12px">
+            <summary>Latest stack trace</summary>
+            <pre class="mono" th:text="${events[0].stackTrace}"></pre>
+        </details>
+    </div>
+</main>
+</body>
+</html>
