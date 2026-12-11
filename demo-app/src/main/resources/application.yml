@@ -1,0 +1,10 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: demo-app
+
+insight:
+  # Where log-insight-lib sends captured errors
+  server-url: ${INSIGHT_SERVER_URL:http://localhost:8080}

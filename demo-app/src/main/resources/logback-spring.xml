@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+
+    <springProperty name="insightServerUrl" source="insight.server-url" defaultValue="http://localhost:8080"/>
+    <springProperty name="appName" source="spring.application.name" defaultValue="demo-app"/>
+
+    <!-- Sends ERROR events with an exception to the insights server; all other logging is unchanged -->
+    <appender name="INSIGHT" class="com.epam.loganalyser.lib.InsightAppender">
+        <serverUrl>${insightServerUrl}</serverUrl>
+        <appName>${appName}</appName>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="INSIGHT"/>
+    </root>
+</configuration>
