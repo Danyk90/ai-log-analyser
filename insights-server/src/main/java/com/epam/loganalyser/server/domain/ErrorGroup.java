@@ -6,13 +6,19 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.LocalDateTime;
 
 /**
  * All occurrences of one error type, identified by its fingerprint.
+ *
+ * <p>{@code @DynamicUpdate} makes each update write only the changed columns. Ingestion (counts) and the
+ * background analysis (status) update the same row concurrently, and full-row updates would overwrite
+ * each other's changes.
  */
 @Entity
+@DynamicUpdate
 @Table(name = "error_group")
 public class ErrorGroup {
 

@@ -1,0 +1,37 @@
+### Ask the AI to explain an error, without storing it.
+### Run from IntelliJ (HTTP Client) with insights-server on port 8080.
+POST http://localhost:8080/api/insights/preview
+Content-Type: application/json
+
+{
+  "appName": "order-service",
+  "exceptionClass": "java.lang.NullPointerException",
+  "message": "Checkout failed for order ORD-1042",
+  "stackTrace": "java.lang.NullPointerException: Cannot invoke \"com.shop.order.model.Cart.getItems()\" because \"cart\" is null\n\tat com.shop.order.service.CheckoutService.checkout(CheckoutService.java:42)\n\tat com.shop.order.web.CheckoutController.post(CheckoutController.java:18)"
+}
+
+### Send a captured error, as log-insight-lib does. A new fingerprint is analysed in the background.
+POST http://localhost:8080/api/events
+Content-Type: application/json
+
+{
+  "appName": "order-service",
+  "component": "OrderSearchRepository",
+  "occurredAt": "2026-12-11T10:15:30Z",
+  "level": "ERROR",
+  "message": "Order search failed",
+  "exceptionClass": "java.sql.SQLSyntaxErrorException",
+  "stackTrace": "java.sql.SQLSyntaxErrorException: Unknown column 'o.delivery_region' in 'where clause'\n\tat com.shop.order.repo.OrderSearchRepository.findByRegion(OrderSearchRepository.java:58)\n\tat com.shop.order.service.OrderSearchService.search(OrderSearchService.java:31)"
+}
+
+### Trigger bugs in demo-app (port 8081); each is captured and sent to the server.
+GET http://localhost:8081/bugs/npe
+
+###
+GET http://localhost:8081/bugs/index
+
+###
+GET http://localhost:8081/bugs/illegal-state
+
+###
+GET http://localhost:8081/bugs/timeout

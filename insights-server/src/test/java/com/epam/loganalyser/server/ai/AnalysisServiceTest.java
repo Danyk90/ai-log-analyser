@@ -1,0 +1,140 @@
+package com.epam.loganalyser.server.ai;
+
+import com.epam.loganalyser.server.domain.AiInsight;
+import com.epam.loganalyser.server.domain.AiInsightRepository;
+import com.epam.loganalyser.server.domain.ErrorEvent;
+import com.epam.loganalyser.server.domain.ErrorEventRepository;
+import com.epam.loganalyser.server.domain.ErrorGroup;
+import com.epam.loganalyser.server.domain.ErrorGroupRepository;
+import com.epam.loganalyser.server.domain.GroupStatus;
+import com.epam.loganalyser.server.domain.Severity;
+import com.epam.loganalyser.server.ingest.NewErrorGroupEvent;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.NoSuchElementException;
+import java.util.Optional;
+import java.util.function.Consumer;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class AnalysisServiceTest {
+
+    private static final String FINGERPRINT = "0123456789abcdef";
+
+    @Mock
+    private InsightClient insightClient;
+    @Mock
+    private ErrorGroupRepository groupRepository;
+    @Mock
+    private ErrorEventRepository eventRepository;
+    @Mock
+    private AiInsightRepository insightRepository;
+    @Mock
+    private TransactionTemplate transactionTemplate;
+
+    private ErrorGroup group;
+    private AnalysisService service;
+
+    @BeforeEach
+    void setUp() {
+        lenient().doAnswer(invocation -> {
+            invocation.<Consumer<Object>>getArgument(0).accept(null);
+            return null;
+        }).when(transactionTemplate).executeWithoutResult(any());
+        group = new ErrorGroup(FINGERPRINT, "order-service", "java.lang.NullPointerException",
+                LocalDateTime.of(2026, 12, 11, 9, 0));
+        service = new AnalysisService(insightClient, groupRepository, eventRepository, insightRepository,
+                transactionTemplate, Clock.fixed(Instant.parse("2026-12-11T10:00:00Z"), ZoneOffset.UTC));
+    }
+
+    @Test
+    void storesInsightAndMarksGroupAnalyzed() {
+        givenGroupWithEvent();
+        when(insightClient.explain(any())).thenReturn(new InsightResult("Summary", "Root cause", "Fix",
+                Severity.HIGH, new BigDecimal("0.80"), "gpt-test"));
+        when(insightRepository.findByFingerprint(FINGERPRINT)).thenReturn(Optional.empty());
+
+        boolean analysed = service.analyze(FINGERPRINT);
+
+        assertThat(analysed).isTrue();
+        ArgumentCaptor<AiInsight> insight = ArgumentCaptor.forClass(AiInsight.class);
+        verify(insightRepository).save(insight.capture());
+        assertThat(insight.getValue().getFingerprint()).isEqualTo(FINGERPRINT);
+        assertThat(insight.getValue().getSeverity()).isEqualTo(Severity.HIGH);
+        assertThat(insight.getValue().getModel()).isEqualTo("gpt-test");
+        assertThat(insight.getValue().getAnalysisMs()).isZero();
+        assertThat(group.getStatus()).isEqualTo(GroupStatus.ANALYZED);
+    }
+
+    @Test
+    void sendsLatestEventToTheAi() {
+        givenGroupWithEvent();
+        when(insightClient.explain(any())).thenReturn(new InsightResult("s", "r", "f", Severity.LOW, null, "m"));
+        when(insightRepository.findByFingerprint(FINGERPRINT)).thenReturn(Optional.empty());
+
+        service.analyze(FINGERPRINT);
+
+        ArgumentCaptor<ErrorContext> context = ArgumentCaptor.forClass(ErrorContext.class);
+        verify(insightClient).explain(context.capture());
+        assertThat(context.getValue()).isEqualTo(new ErrorContext("order-service",
+                "java.lang.NullPointerException", "Checkout failed", "java.lang.NullPointerException: boom"));
+    }
+
+    @Test
+    void marksGroupFailedWhenAiFails() {
+        givenGroupWithEvent();
+        when(insightClient.explain(any())).thenThrow(new InsightException("DIAL returned HTTP 503"));
+
+        boolean analysed = service.analyze(FINGERPRINT);
+
+        assertThat(analysed).isFalse();
+        assertThat(group.getStatus()).isEqualTo(GroupStatus.ANALYSIS_FAILED);
+        verify(insightRepository, never()).save(any());
+    }
+
+    @Test
+    void newErrorGroupEventTriggersAnalysis() {
+        givenGroupWithEvent();
+        when(insightClient.explain(any())).thenReturn(new InsightResult("s", "r", "f", Severity.LOW, null, "m"));
+        when(insightRepository.findByFingerprint(FINGERPRINT)).thenReturn(Optional.empty());
+
+        service.onNewErrorGroup(new NewErrorGroupEvent(FINGERPRINT));
+
+        verify(insightClient).explain(any());
+    }
+
+    @Test
+    void rejectsUnknownGroup() {
+        when(groupRepository.findById(FINGERPRINT)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.analyze(FINGERPRINT)).isInstanceOf(NoSuchElementException.class);
+        verify(insightClient, never()).explain(any());
+    }
+
+    private void givenGroupWithEvent() {
+        when(groupRepository.findById(FINGERPRINT)).thenReturn(Optional.of(group));
+        when(eventRepository.findFirstByFingerprintOrderByOccurredAtDesc(FINGERPRINT)).thenReturn(Optional.of(
+                new ErrorEvent("order-service", "CheckoutService", LocalDateTime.of(2026, 12, 11, 9, 0), "ERROR",
+                        null, null, "Checkout failed", "java.lang.NullPointerException",
+                        "java.lang.NullPointerException: boom", FINGERPRINT)));
+    }
+}
