@@ -18,7 +18,7 @@ public record AiProperties(String provider, Dial dial) {
     }
 
     /**
-     * EPAM DIAL connection, Azure OpenAI style.
+     * EPAM DIAL connection, OpenAI style.
      */
     public record Dial(String url, String apiKey, String model, String apiVersion) {
     }
