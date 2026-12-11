@@ -187,3 +187,4 @@ Java 21 · Spring Boot 3.5 · Maven multi-module · Logback · EPAM DIAL · Spri
 - [POC overview](docs/POC-Overview.md): concept, scope, data and plan
 - [Demo data](data/README.md): schema, seed data and sample logs
 - [Demo requests](docs/demo-requests.http): ready-made HTTP requests
+- [Week 2 implementation plan](docs/plans/week-2-implementation-plan.md): how the core path was planned and built
