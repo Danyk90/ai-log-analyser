@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AI Log Insight</title>
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+</head>
+<body>
+<header><a th:href="@{/}">AI Log Insight</a></header>
+<main>
+    <h1>Error groups</h1>
+    <p class="muted">Repeated errors are grouped by fingerprint. Each new group is explained once by AI.</p>
+
+    <div class="card">
+        <p th:if="${rows.isEmpty()}" class="muted">No errors captured yet.</p>
+        <table th:unless="${rows.isEmpty()}">
+            <thead>
+            <tr>
+                <th>Error</th>
+                <th>App</th>
+                <th>Severity</th>
+                <th class="num">Count</th>
+                <th class="hide-small">Last seen (UTC)</th>
+                <th>Status</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="row : ${rows}">
+                <td>
+                    <a th:href="@{/errors/{fp}(fp=${row.group.fingerprint})}" th:text="${row.exceptionName()}">NullPointerException</a>
+                    <div class="muted" th:if="${row.insight != null}" th:text="${row.insight.summary}">Summary</div>
+                </td>
+                <td th:text="${row.group.appName}">order-service</td>
+                <td>
+                    <span th:if="${row.insight != null}" class="badge"
+                          th:classappend="'sev-' + ${row.insight.severity}" th:text="${row.insight.severity}">HIGH</span>
+                    <span th:if="${row.insight == null}" class="muted">-</span>
+                </td>
+                <td class="num" th:text="${row.group.occurrences}">3</td>
+                <td class="hide-small mono" th:text="${#temporals.format(row.group.lastSeen, 'yyyy-MM-dd HH:mm')}">2026-12-11 10:00</td>
+                <td><span class="badge" th:classappend="'status-' + ${row.group.status}" th:text="${row.group.status}">NEW</span></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>
