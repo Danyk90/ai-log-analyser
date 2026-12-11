@@ -1,5 +1,7 @@
-package com.epam.loganalyser.server.ingest;
+package com.epam.loganalyser.server.web.api;
 
+import com.epam.loganalyser.server.ingest.ErrorIngestionService;
+import com.epam.loganalyser.server.ingest.IngestResult;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;

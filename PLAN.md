@@ -26,9 +26,13 @@ ai-log-analyser/
 | log-insight-lib | `com.epam.loganalyser.lib` | `InsightAppender`, `ErrorEventPayload`, `PayloadMapper`, `InsightSender`, `HttpInsightSender` |
 | insights-server | `com.epam.loganalyser.server.domain` | `ErrorGroup`, `ErrorEvent`, `AiInsight`, `GroupStatus`, `Severity`, repositories |
 | | `com.epam.loganalyser.server.fingerprint` | `Fingerprinter` |
-| | `com.epam.loganalyser.server.ingest` | `ErrorEventController` (`POST /api/events`), `ErrorEventRequest`, `ErrorIngestionService` |
-| | `com.epam.loganalyser.server.ai` | `InsightClient`, `DialInsightClient`, `StubInsightClient`, `PromptBuilder`, `InsightResult`, `AiProperties`, `AnalysisService`, `InsightPreviewController` (`POST /api/insights/preview`) |
-| | `com.epam.loganalyser.server.web` | `DashboardController` (list, detail, Analyze now) |
+| | `com.epam.loganalyser.server.ingest` | `ErrorIngestionService`, `ErrorEventRequest`, `IngestResult`, `NewErrorGroupEvent` |
+| | `com.epam.loganalyser.server.analysis` | `AnalysisService` (background and on-demand AI analysis) |
+| | `com.epam.loganalyser.server.ai` | `InsightClient`, `ErrorContext`, `InsightResult`, `InsightException`, `PromptBuilder`, `AiProperties` |
+| | `com.epam.loganalyser.server.ai.dial` | `DialInsightClient` |
+| | `com.epam.loganalyser.server.ai.stub` | `StubInsightClient` |
+| | `com.epam.loganalyser.server.web.api` | `ErrorEventController` (`POST /api/events`), `InsightPreviewController` (`POST /api/insights/preview`) |
+| | `com.epam.loganalyser.server.web.dashboard` | `DashboardController` (list, detail, Analyze now) |
 | demo-app | `com.epam.loganalyser.demo` | `BugController`, `GlobalExceptionHandler`, `logback-spring.xml` |
 
 ## Behaviour

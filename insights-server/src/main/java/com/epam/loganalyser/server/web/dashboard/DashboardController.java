@@ -1,6 +1,6 @@
-package com.epam.loganalyser.server.web;
+package com.epam.loganalyser.server.web.dashboard;
 
-import com.epam.loganalyser.server.ai.AnalysisService;
+import com.epam.loganalyser.server.analysis.AnalysisService;
 import com.epam.loganalyser.server.domain.AiInsight;
 import com.epam.loganalyser.server.domain.AiInsightRepository;
 import com.epam.loganalyser.server.domain.ErrorEventRepository;

@@ -1,5 +1,7 @@
-package com.epam.loganalyser.server.ai;
+package com.epam.loganalyser.server.ai.stub;
 
+import com.epam.loganalyser.server.ai.ErrorContext;
+import com.epam.loganalyser.server.ai.InsightResult;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;

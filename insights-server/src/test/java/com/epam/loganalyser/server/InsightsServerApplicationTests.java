@@ -1,6 +1,6 @@
 package com.epam.loganalyser.server;
 
-import com.epam.loganalyser.server.ai.StubInsightClient;
+import com.epam.loganalyser.server.ai.stub.StubInsightClient;
 import com.epam.loganalyser.server.domain.AiInsightRepository;
 import com.epam.loganalyser.server.domain.ErrorEventRepository;
 import com.epam.loganalyser.server.domain.ErrorGroupRepository;

@@ -1,5 +1,8 @@
-package com.epam.loganalyser.server.ai;
+package com.epam.loganalyser.server.web.api;
 
+import com.epam.loganalyser.server.ai.InsightClient;
+import com.epam.loganalyser.server.ai.InsightException;
+import com.epam.loganalyser.server.ai.InsightResult;
 import com.epam.loganalyser.server.config.AppConfig;
 import com.epam.loganalyser.server.domain.Severity;
 import org.junit.jupiter.api.Test;

@@ -1,5 +1,10 @@
-package com.epam.loganalyser.server.ai;
+package com.epam.loganalyser.server.ai.dial;
 
+import com.epam.loganalyser.server.ai.ErrorContext;
+import com.epam.loganalyser.server.ai.AiProperties;
+import com.epam.loganalyser.server.ai.InsightException;
+import com.epam.loganalyser.server.ai.InsightResult;
+import com.epam.loganalyser.server.ai.PromptBuilder;
 import com.epam.loganalyser.server.domain.Severity;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;

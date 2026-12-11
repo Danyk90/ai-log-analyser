@@ -1,5 +1,8 @@
-package com.epam.loganalyser.server.ai;
+package com.epam.loganalyser.server.ai.stub;
 
+import com.epam.loganalyser.server.ai.ErrorContext;
+import com.epam.loganalyser.server.ai.InsightClient;
+import com.epam.loganalyser.server.ai.InsightResult;
 import com.epam.loganalyser.server.domain.Severity;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;

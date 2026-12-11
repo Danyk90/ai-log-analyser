@@ -1,5 +1,9 @@
-package com.epam.loganalyser.server.ai;
+package com.epam.loganalyser.server.analysis;
 
+import com.epam.loganalyser.server.ai.ErrorContext;
+import com.epam.loganalyser.server.ai.InsightClient;
+import com.epam.loganalyser.server.ai.InsightException;
+import com.epam.loganalyser.server.ai.InsightResult;
 import com.epam.loganalyser.server.domain.AiInsight;
 import com.epam.loganalyser.server.domain.AiInsightRepository;
 import com.epam.loganalyser.server.domain.ErrorEvent;

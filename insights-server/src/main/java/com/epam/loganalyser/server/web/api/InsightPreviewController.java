@@ -1,5 +1,10 @@
-package com.epam.loganalyser.server.ai;
+package com.epam.loganalyser.server.web.api;
 
+import com.epam.loganalyser.server.ai.AiProperties;
+import com.epam.loganalyser.server.ai.ErrorContext;
+import com.epam.loganalyser.server.ai.InsightClient;
+import com.epam.loganalyser.server.ai.InsightException;
+import com.epam.loganalyser.server.ai.InsightResult;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
