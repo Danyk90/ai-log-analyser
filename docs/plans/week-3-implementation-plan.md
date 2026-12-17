@@ -130,7 +130,7 @@ All new code is in `insights-server` unless stated. Existing classes that change
 | | ✅ `UsageReportService`, `UsageReport` | Totals for the usage page |
 | `com.epam.loganalyser.server.similar` | `SimilarErrorService`, `VectorMath` *(item 6)* | Embeds analysed groups, finds the closest past errors by cosine similarity |
 | `com.epam.loganalyser.server.ask` | ✅ `AskService`, `AgentStep`, `AskAnswer` | Agent loop with a step limit and a visible trace |
-| | ✅ `AskProperties`, `AskPrompt` | Limits; system prompt `ask-v1` |
+| | ✅ `AskProperties`, `AskPrompt` | Limits; system prompt `ask-v2` |
 | `com.epam.loganalyser.server.ask.tools` | ✅ `AgentTool`, `ToolResult`, `RunReadOnlySqlTool`, `GetErrorGroupTool`, `FindSimilarErrorsTool` | Tools the model can call; `RunReadOnlySqlTool` delegates to `ReadOnlySqlExecutor` |
 | | ✅ `ToolParameters`, `ToolJson` | Builds argument schemas; keeps tool output compact and bounded |
 | `com.epam.loganalyser.server.fingerprint` | ✅ `StackFrames` | Reads frames from a stack trace; finds the first application frame. Separate from `Fingerprinter`, whose frame format must never change |
@@ -204,7 +204,7 @@ As built:
 
 ### 2. Ask your errors (tool calling and agent loop) ✅ built, not run on DIAL
 
-- A text box on the `/ask` page. `AskService` sends the system prompt (`ask-v1`), the question and three tools:
+- A text box on the `/ask` page. `AskService` sends the system prompt (`ask-v2`), the question and three tools:
   - `run_readonly_sql(sql)`: runs one guarded `SELECT` and returns at most 100 rows
   - `get_error_group(fingerprint)`: returns a group, its latest event and its insight
   - `find_similar_errors(fingerprint | exception_class, frame)`: SQL matching until item 6 replaces it
@@ -220,13 +220,14 @@ As built:
 - At most 4 tool calls run per model reply; any extra calls get an error result.
 - `find_similar_errors` matches on the same exception class or on a frame, which must be followed by the `(` of its source location, so `Cart.total` does not match `Cart.totalPrice`. Shared frames score higher than a shared class. All input is bound as a parameter, never concatenated into SQL.
 - Each question's model calls are recorded as `ASK`, so the usage page counts them.
+- Found in use: the model ended its first query with a `;`, which the guard rejected, costing a retry and a third model call. The guard now accepts one trailing semicolon (prompt `ask-v2` also asks for none). The same run answered with a group count; `ask-v2` tells the model that "how many errors" means occurrences.
 
 ### 3. Guardrails ✅
 
 - **Masking.** `SensitiveDataMasker` runs on every text sent to DIAL: prompts, embedding input and tool results. Rules cover emails, bearer tokens and JWTs, `password=` and `api_key=` style pairs, common cloud key formats and card-like numbers. It replaces them with `[EMAIL]`, `[SECRET]` and similar placeholders and counts replacements, so the detail page can show "3 values masked before sending to the AI". Raw data stays in the database for now; masking at ingestion is a next step.
 - **Prompt-injection defence.** Log content is untrusted input: anyone who can trigger an error can write the log message. The user prompt wraps it in `<error_data>` tags and removes any closing tag inside it; the system prompt says that content inside the tags is data from logs and never instructions. Structured output (step 1) also limits what an injected instruction can change.
 - **SQL guardrails.** Defence in depth for generated SQL:
-  1. `SqlGuard` accepts a single statement that starts with `SELECT` or `WITH`, uses only `error_group`, `error_event` and `ai_insight`, and contains no comments or semicolons. Parsing uses JSqlParser rather than regular expressions.
+  1. `SqlGuard` accepts a single statement that starts with `SELECT` or `WITH`, uses only `error_group`, `error_event` and `ai_insight`, and contains no comments. One trailing semicolon is removed before checking, because models add it out of habit and every rejection costs a model call; any other semicolon is a second statement and is rejected. Parsing uses JSqlParser rather than regular expressions.
   2. `ReadOnlySqlExecutor` runs it as `insight_reader`, which has `SELECT` rights on those three tables only.
   3. Row limit 100 and query timeout 5 seconds through `JdbcTemplate`.
   A rejected query is returned to the model as a tool error, so it can correct itself, and is shown in the trace.
@@ -302,7 +303,7 @@ Changed from the original plan: the pages receive pushed updates over Server-Sen
 
 ## Unit tests (JUnit 5)
 
-Current status: `mvnw verify` passes. insights-server runs 353 tests and demo-app 8; all run offline. Only the `eval` tests call DIAL, and they are excluded from the normal build.
+Current status: `mvnw verify` passes. insights-server runs 371 tests and demo-app 8; all run offline. Only the `eval` tests call DIAL, and they are excluded from the normal build.
 
 - ✅ No test calls the real DIAL. `DialChatClient` is tested against `MockRestServiceServer`: masked request body, temperature, max tokens, all three `response_format` modes, `usage` parsing, refusals, cut-off replies and recording of failed calls. `DialEmbeddingClient` and `tools` follow with their items.
 - ✅ The Spring tests pin `insight.ai.provider=stub` and the DIAL defaults. Without that, a developer's local `.env` (imported by `application.yml`) switched them to the real DIAL; this was already happening before Week 3.

@@ -51,7 +51,9 @@ class SqlGuardTest {
             "TRUNCATE TABLE ai_insight                                     | Only SELECT",
             "CREATE USER hacker PASSWORD 'x'                               | Only SELECT",
             "SELECT * FROM error_group; DELETE FROM error_group            | semicolon",
-            "SELECT * FROM error_group;                                    | semicolon",
+            "SELECT * FROM error_group;;                                   | semicolon",
+            "SELECT * FROM error_group; ;                                  | semicolon",
+            "SELECT ';' FROM error_group                                   | semicolon",
             "SELECT * FROM error_group -- WHERE status = 'NEW'             | Comments",
             "SELECT * FROM error_group /* hidden */                        | Comments",
             "SELECT * FROM llm_call                                        | Not allowed: llm_call",
@@ -69,6 +71,49 @@ class SqlGuardTest {
         assertThatThrownBy(() -> guard.check(sql.strip()))
                 .isInstanceOf(SqlRejectedException.class)
                 .hasMessageContaining(reason.strip());
+    }
+
+    @Test
+    void removesOneTrailingSemicolonSoTheQueryRunsOnTheFirstTry() {
+        assertThat(guard.check("SELECT * FROM error_group;").sql()).isEqualTo("SELECT * FROM error_group");
+        assertThat(guard.check("SELECT * FROM error_group ;").sql()).isEqualTo("SELECT * FROM error_group");
+        assertThat(guard.check("  SELECT COUNT(*) FROM error_group;\n  ").sql())
+                .isEqualTo("SELECT COUNT(*) FROM error_group");
+    }
+
+    @Test
+    void acceptsTheQueryTheAgentFirstSentWithATrailingSemicolon() {
+        ValidatedQuery query = guard.check("SELECT COUNT(*) AS timeout_exceptions_count FROM error_group "
+                + "WHERE exception_class LIKE '%Timeout%';");
+
+        assertThat(query.sql()).doesNotEndWith(";");
+        assertThat(query.tables()).containsExactly("error_group");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "DELETE FROM error_group;",
+            "DROP TABLE error_group;",
+            "SELECT * FROM llm_call;",
+            "SELECT * FROM error_group FOR UPDATE;"
+    })
+    void aTrailingSemicolonDoesNotMakeAnUnsafeQuerySafe(String sql) {
+        assertThatThrownBy(() -> guard.check(sql)).isInstanceOf(SqlRejectedException.class);
+    }
+
+    @Test
+    void stripsOnlyASingleTrailingSemicolon() {
+        assertThat(SqlGuard.stripTrailingSemicolon("SELECT 1")).isEqualTo("SELECT 1");
+        assertThat(SqlGuard.stripTrailingSemicolon("SELECT 1;")).isEqualTo("SELECT 1");
+        assertThat(SqlGuard.stripTrailingSemicolon("SELECT 1 ;")).isEqualTo("SELECT 1");
+        assertThat(SqlGuard.stripTrailingSemicolon("SELECT 1;;")).isEqualTo("SELECT 1;");
+    }
+
+    @Test
+    void theRejectionForALaterSemicolonExplainsWhatIsAllowed() {
+        assertThatThrownBy(() -> guard.check("SELECT 1 FROM error_group; SELECT 2 FROM error_group"))
+                .isInstanceOf(SqlRejectedException.class)
+                .hasMessageContaining("A single semicolon at the end is fine");
     }
 
     @ParameterizedTest

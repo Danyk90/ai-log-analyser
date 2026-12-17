@@ -95,6 +95,14 @@ class AskServiceTest {
     }
 
     @Test
+    void systemPromptAsksForOccurrenceCountsAndNoTrailingSemicolon() {
+        assertThat(AskPrompt.SYSTEM)
+                .contains("SUM(occurrences)")
+                .contains("without a trailing semicolon");
+        assertThat(AskPrompt.VERSION).isEqualTo("ask-v2");
+    }
+
+    @Test
     void runsRequestedToolsAndFeedsResultsBackToTheModel() {
         ToolCall call = new ToolCall("call-1", "echo", "{\"text\":\"hi\"}");
         chatClient.enqueue(calling(call), answer("All good."));

@@ -23,7 +23,7 @@ public class RunReadOnlySqlTool implements AgentTool {
 
     private static final ToolDefinition DEFINITION = new ToolDefinition(NAME,
             "Runs one read-only SQL SELECT (H2 dialect) on the tables error_group, error_event and ai_insight and "
-                    + "returns at most 100 rows. No comments, no semicolons, no writes.",
+                    + "returns at most 100 rows. No comments and no writes. Do not end the query with a semicolon.",
             ToolParameters.builder()
                     .string("sql", "A single SELECT statement, optionally starting with WITH.", true)
                     .build());

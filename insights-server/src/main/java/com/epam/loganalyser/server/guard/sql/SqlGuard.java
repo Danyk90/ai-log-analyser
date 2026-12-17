@@ -60,7 +60,7 @@ public class SqlGuard {
         if (sql == null || sql.isBlank()) {
             throw new SqlRejectedException("The query is empty.");
         }
-        String query = sql.strip();
+        String query = stripTrailingSemicolon(sql.strip());
         if (query.length() > maxLength) {
             throw new SqlRejectedException("The query is longer than " + maxLength + " characters.");
         }
@@ -98,6 +98,17 @@ public class SqlGuard {
     }
 
     /**
+     * Models often end a query with a semicolon. One trailing semicolon is harmless and removed, so the query runs
+     * the first time; a semicolon anywhere else is still a second statement and is rejected below.
+     */
+    static String stripTrailingSemicolon(String query) {
+        if (!query.endsWith(";")) {
+            return query;
+        }
+        return query.substring(0, query.length() - 1).stripTrailing();
+    }
+
+    /**
      * Comments can hide part of a statement from a reviewer and separators allow a second statement, so both are
      * rejected outright, even inside string literals.
      */
@@ -106,7 +117,8 @@ public class SqlGuard {
             throw new SqlRejectedException("Comments are not allowed in the query.");
         }
         if (query.contains(";")) {
-            throw new SqlRejectedException("Only one statement without a semicolon is allowed.");
+            throw new SqlRejectedException("Only one statement is allowed. A single semicolon at the end is fine; "
+                    + "any other semicolon starts a second statement.");
         }
     }
 

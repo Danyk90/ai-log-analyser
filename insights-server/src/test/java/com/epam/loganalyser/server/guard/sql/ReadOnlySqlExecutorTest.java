@@ -56,6 +56,23 @@ class ReadOnlySqlExecutorTest {
     }
 
     @Test
+    void runsAQueryThatEndsWithASemicolonOnTheFirstTry() {
+        QueryResult result = executor(new SqlGuard(properties))
+                .execute("SELECT fingerprint FROM error_group WHERE occurrences <= 2 ORDER BY occurrences;");
+
+        assertThat(result.rows()).hasSize(2);
+        assertThat(result.rows().getFirst()).containsEntry("FINGERPRINT", "fp-1");
+    }
+
+    @Test
+    void stillRefusesASecondStatementAfterTheSemicolon() {
+        assertThatThrownBy(() -> executor(new SqlGuard(properties))
+                .execute("SELECT * FROM error_group; DELETE FROM error_group;"))
+                .isInstanceOf(SqlRejectedException.class);
+        assertThat(admin.queryForObject("SELECT COUNT(*) FROM error_group", Integer.class)).isEqualTo(5);
+    }
+
+    @Test
     void cutsOffAtTheRowLimitAndSaysSo() {
         QueryResult result = executor(new SqlGuard(properties)).execute("SELECT * FROM error_group");
 
