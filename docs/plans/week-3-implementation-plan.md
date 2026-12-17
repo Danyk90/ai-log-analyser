@@ -130,7 +130,7 @@ All new code is in `insights-server` unless stated. Existing classes that change
 | | ✅ `UsageReportService`, `UsageReport` | Totals for the usage page |
 | `com.epam.loganalyser.server.similar` | `SimilarErrorService`, `VectorMath` *(item 6)* | Embeds analysed groups, finds the closest past errors by cosine similarity |
 | `com.epam.loganalyser.server.ask` | ✅ `AskService`, `AgentStep`, `AskAnswer` | Agent loop with a step limit and a visible trace |
-| | ✅ `AskProperties`, `AskPrompt` | Limits; system prompt `ask-v2` |
+| | ✅ `AskProperties`, `AskPrompt` | Limits; system prompt `ask-v3` |
 | `com.epam.loganalyser.server.ask.tools` | ✅ `AgentTool`, `ToolResult`, `RunReadOnlySqlTool`, `GetErrorGroupTool`, `FindSimilarErrorsTool` | Tools the model can call; `RunReadOnlySqlTool` delegates to `ReadOnlySqlExecutor` |
 | | ✅ `ToolParameters`, `ToolJson` | Builds argument schemas; keeps tool output compact and bounded |
 | `com.epam.loganalyser.server.fingerprint` | ✅ `StackFrames` | Reads frames from a stack trace; finds the first application frame. Separate from `Fingerprinter`, whose frame format must never change |
@@ -204,7 +204,7 @@ As built:
 
 ### 2. Ask your errors (tool calling and agent loop) ✅ built, not run on DIAL
 
-- A text box on the `/ask` page. `AskService` sends the system prompt (`ask-v2`), the question and three tools:
+- A text box on the `/ask` page. `AskService` sends the system prompt (`ask-v3`), the question and three tools:
   - `run_readonly_sql(sql)`: runs one guarded `SELECT` and returns at most 100 rows
   - `get_error_group(fingerprint)`: returns a group, its latest event and its insight
   - `find_similar_errors(fingerprint | exception_class, frame)`: SQL matching until item 6 replaces it
@@ -220,7 +220,9 @@ As built:
 - At most 4 tool calls run per model reply; any extra calls get an error result.
 - `find_similar_errors` matches on the same exception class or on a frame, which must be followed by the `(` of its source location, so `Cart.total` does not match `Cart.totalPrice`. Shared frames score higher than a shared class. All input is bound as a parameter, never concatenated into SQL.
 - Each question's model calls are recorded as `ASK`, so the usage page counts them.
-- Found in use: the model ended its first query with a `;`, which the guard rejected, costing a retry and a third model call. The guard now accepts one trailing semicolon (prompt `ask-v2` also asks for none). The same run answered with a group count; `ask-v2` tells the model that "how many errors" means occurrences.
+- Found in use: the model ended its first query with a `;`, which the guard rejected, costing a retry and a third model call. The guard now accepts one trailing semicolon (prompt `ask-v2` also asks for none). The same run answered with a group count, so `ask-v2` told the model to sum `occurrences`.
+- Found in use, again: that rule was too vague. Asked which errors grew most this week, the model summed `occurrences` on `error_event`, which has no such column (it exists only on `error_group`), and needed a retry. `ask-v3` states it per table: one row per event on `error_event`, so count events there with `COUNT(*)`; use `SUM(error_group.occurrences)` only for all-time totals. A test runs both recommended queries, and the corrected growth query, on the real schema.
+- To stop this class of mistake coming back, `AskPromptSchemaTest` compares the schema the prompt describes with the real database: every column named must exist, every column must be described (or listed as deliberately left out, currently only `ai_insight.masked_values`), the tables must equal the guard's allowed tables, and the status and severity values must match the enums and the `CHECK` constraints. It was checked by putting a wrong column in the prompt and watching it fail.
 
 ### 3. Guardrails ✅
 
@@ -303,7 +305,7 @@ Changed from the original plan: the pages receive pushed updates over Server-Sen
 
 ## Unit tests (JUnit 5)
 
-Current status: `mvnw verify` passes. insights-server runs 371 tests and demo-app 8; all run offline. Only the `eval` tests call DIAL, and they are excluded from the normal build.
+Current status: `mvnw verify` passes. insights-server runs 386 tests and demo-app 8; all run offline. Only the `eval` tests call DIAL, and they are excluded from the normal build.
 
 - ✅ No test calls the real DIAL. `DialChatClient` is tested against `MockRestServiceServer`: masked request body, temperature, max tokens, all three `response_format` modes, `usage` parsing, refusals, cut-off replies and recording of failed calls. `DialEmbeddingClient` and `tools` follow with their items.
 - ✅ The Spring tests pin `insight.ai.provider=stub` and the DIAL defaults. Without that, a developer's local `.env` (imported by `application.yml`) switched them to the real DIAL; this was already happening before Week 3.

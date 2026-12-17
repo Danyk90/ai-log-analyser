@@ -95,11 +95,14 @@ class AskServiceTest {
     }
 
     @Test
-    void systemPromptAsksForOccurrenceCountsAndNoTrailingSemicolon() {
+    void systemPromptSaysWhichTableHasWhichCountAndNoTrailingSemicolon() {
         assertThat(AskPrompt.SYSTEM)
-                .contains("SUM(occurrences)")
+                .contains("one row per event; it has NO occurrences column")
+                .contains("COUNT(*) on error_event")
+                .contains("SUM(error_group.occurrences)")
+                .contains("Never write occurrences on error_event")
                 .contains("without a trailing semicolon");
-        assertThat(AskPrompt.VERSION).isEqualTo("ask-v2");
+        assertThat(AskPrompt.VERSION).isEqualTo("ask-v3");
     }
 
     @Test

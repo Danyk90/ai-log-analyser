@@ -121,6 +121,42 @@ class InsightsServerApplicationTests {
     }
 
     @Test
+    void theCountingQueriesThatTheAskPromptRecommendRunOnTheRealSchema() {
+        assertThat(readOnlySqlExecutor.execute(
+                "SELECT COUNT(*) AS events FROM error_event WHERE occurred_at >= DATEADD('DAY', -7, CURRENT_TIMESTAMP)")
+                .rows()).hasSize(1);
+        assertThat(readOnlySqlExecutor.execute("SELECT SUM(occurrences) AS total FROM error_group").rows())
+                .hasSize(1);
+    }
+
+    @Test
+    void theGrowthQueryFromTheFirstAskTraceRuns() {
+        // The query the model wrote once it had found that error_event has no occurrences column
+        QueryResult result = readOnlySqlExecutor.execute("""
+                WITH recent_errors AS (SELECT fingerprint, COUNT(*) AS recent_occurrences FROM error_event
+                  WHERE occurred_at >= DATEADD('DAY', -7, CURRENT_TIMESTAMP) GROUP BY fingerprint),
+                previous_errors AS (SELECT fingerprint, COUNT(*) AS previous_occurrences FROM error_event
+                  WHERE occurred_at < DATEADD('DAY', -7, CURRENT_TIMESTAMP)
+                  AND occurred_at >= DATEADD('DAY', -14, CURRENT_TIMESTAMP) GROUP BY fingerprint)
+                SELECT r.fingerprint, COALESCE(r.recent_occurrences, 0) AS recent_occurrences,
+                  COALESCE(p.previous_occurrences, 0) AS previous_occurrences,
+                  (COALESCE(r.recent_occurrences, 0) - COALESCE(p.previous_occurrences, 0)) AS growth
+                FROM recent_errors r LEFT JOIN previous_errors p ON r.fingerprint = p.fingerprint
+                ORDER BY growth DESC LIMIT 5
+                """);
+
+        assertThat(result.columns()).contains("GROWTH");
+    }
+
+    @Test
+    void occurrencesIsNotAColumnOfErrorEvent() {
+        // The mistake from the first trace: this must fail, so the model has to correct it
+        assertThatThrownBy(() -> readOnlySqlExecutor.execute("SELECT SUM(occurrences) FROM error_event"))
+                .isInstanceOf(SqlExecutionException.class)
+                .hasMessageContaining("OCCURRENCES");
+    }
+
+    @Test
     void readerUserCannotWriteEvenIfTheGuardIsBypassed() {
         SqlGuard bypassed = new SqlGuard(sqlGuardProperties) {
             @Override
