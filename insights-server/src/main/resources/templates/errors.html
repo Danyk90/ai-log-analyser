@@ -5,11 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>AI Log Insight</title>
     <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+    <script th:src="@{/js/live-updates.js}" defer></script>
 </head>
-<body>
+<body data-live="list" th:attr="data-live-url=@{/live/errors}">
 <header>
     <a th:href="@{/}">AI Log Insight</a>
-    <nav><a th:href="@{/}" aria-current="page">Errors</a><a th:href="@{/usage}">AI usage</a></nav>
+    <nav><a th:href="@{/}" aria-current="page">Errors</a><a th:href="@{/ask}">Ask</a><a th:href="@{/usage}">AI usage</a></nav>
+    <span id="live-status" class="live-status muted small" hidden>Live</span>
 </header>
 <main>
     <h1>Error groups</h1>

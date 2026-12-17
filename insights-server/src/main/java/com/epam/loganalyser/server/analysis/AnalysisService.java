@@ -9,12 +9,14 @@ import com.epam.loganalyser.server.domain.AiInsightRepository;
 import com.epam.loganalyser.server.domain.ErrorEvent;
 import com.epam.loganalyser.server.domain.ErrorEventRepository;
 import com.epam.loganalyser.server.domain.ErrorGroup;
+import com.epam.loganalyser.server.domain.ErrorGroupChangedEvent;
 import com.epam.loganalyser.server.domain.ErrorGroupNotFoundException;
 import com.epam.loganalyser.server.domain.ErrorGroupRepository;
 import com.epam.loganalyser.server.domain.GroupStatus;
 import com.epam.loganalyser.server.ingest.NewErrorGroupEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
@@ -39,16 +41,19 @@ public class AnalysisService {
     private final ErrorEventRepository eventRepository;
     private final AiInsightRepository insightRepository;
     private final TransactionTemplate transactionTemplate;
+    private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
     public AnalysisService(InsightClient insightClient, ErrorGroupRepository groupRepository,
                            ErrorEventRepository eventRepository, AiInsightRepository insightRepository,
-                           TransactionTemplate transactionTemplate, Clock clock) {
+                           TransactionTemplate transactionTemplate, ApplicationEventPublisher eventPublisher,
+                           Clock clock) {
         this.insightClient = insightClient;
         this.groupRepository = groupRepository;
         this.eventRepository = eventRepository;
         this.insightRepository = insightRepository;
         this.transactionTemplate = transactionTemplate;
+        this.eventPublisher = eventPublisher;
         this.clock = clock;
     }
 
@@ -85,6 +90,8 @@ public class AnalysisService {
         } catch (InsightException e) {
             log.warn("AI analysis failed for {}: {}", fingerprint, e.getMessage(), e);
             updateStatus(fingerprint, GroupStatus.ANALYSIS_FAILED);
+            eventPublisher.publishEvent(
+                    new ErrorGroupChangedEvent(fingerprint, ErrorGroupChangedEvent.Change.ANALYSIS_FAILED));
             return AnalysisOutcome.FAILED;
         }
         int analysisMs = (int) (clock.millis() - started);
@@ -93,6 +100,8 @@ public class AnalysisService {
             saveInsight(fingerprint, result, analysisMs);
             groupRepository.findById(fingerprint).ifPresent(g -> g.setStatus(GroupStatus.ANALYZED));
         });
+        // After commit, so the live dashboard reloads into the stored insight
+        eventPublisher.publishEvent(new ErrorGroupChangedEvent(fingerprint, ErrorGroupChangedEvent.Change.ANALYZED));
         log.info("Analyzed {} with {} in {} ms", fingerprint, result.model(), analysisMs);
         return AnalysisOutcome.ANALYZED;
     }

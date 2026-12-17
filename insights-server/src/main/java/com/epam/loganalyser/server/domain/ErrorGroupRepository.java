@@ -9,6 +9,8 @@ public interface ErrorGroupRepository extends JpaRepository<ErrorGroup, String> 
 
     List<ErrorGroup> findAllByOrderByLastSeenDesc();
 
+    List<ErrorGroup> findTop50ByExceptionClassOrderByLastSeenDesc(String exceptionClass);
+
     /** Number of error events received across all groups. */
     @Query("select coalesce(sum(g.occurrences), 0L) from ErrorGroup g")
     long sumOccurrences();

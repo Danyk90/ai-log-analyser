@@ -5,11 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Error detail · AI Log Insight</title>
     <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+    <script th:src="@{/js/live-updates.js}" defer></script>
 </head>
-<body>
+<body data-live="detail" th:attr="data-live-url=@{/live/errors},data-fingerprint=${group.fingerprint}">
 <header>
     <a th:href="@{/}">AI Log Insight</a>
-    <nav><a th:href="@{/}">Errors</a><a th:href="@{/usage}">AI usage</a></nav>
+    <nav><a th:href="@{/}">Errors</a><a th:href="@{/ask}">Ask</a><a th:href="@{/usage}">AI usage</a></nav>
+    <span id="live-status" class="live-status muted small" hidden>Live</span>
 </header>
 <main>
     <p><a th:href="@{/}">&larr; All errors</a></p>
@@ -60,7 +62,7 @@
                th:text="${insight.maskedValues} + (${insight.maskedValues == 1} ? ' value was' : ' values were') + ' masked before sending to the AI.'">
                 3 values were masked before sending to the AI.</p>
         </th:block>
-        <p th:if="${insight == null and group.status.name() == 'NEW'}" class="muted">Not analysed yet. If this error just arrived, refresh in a few seconds.</p>
+        <p th:if="${insight == null and group.status.name() == 'NEW'}" class="muted">Not analysed yet. If this error just arrived, the insight appears here as soon as the analysis finishes.</p>
         <p th:if="${insight == null and group.status.name() == 'ANALYSIS_FAILED'}" class="status-ANALYSIS_FAILED">The last AI analysis failed.</p>
         <form method="post" th:action="@{/errors/{fp}/analyze(fp=${group.fingerprint})}" style="margin-top: 12px">
             <button type="submit" th:text="${insight == null} ? 'Analyze now' : 'Re-analyze'">Analyze now</button>

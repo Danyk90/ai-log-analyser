@@ -1,6 +1,6 @@
 # Week 3 implementation plan: AI engineering features
 
-**Status:** in progress. Iteration 1 (items 1, 3 and 4) is done; items 2, 5, 6 and 8 are next.
+**Status:** in progress. Items 1 to 5 and 8 are built and tested offline. Items 2 and 5 have not yet run against the real DIAL. Item 6 is next; item 7 is optional.
 
 Week 3 turns the core path from Week 2 into a small but complete AI application. The goal of the POC is hands-on experience with AI engineering, so each step below adds one concept that is in demand in industry, and each one is visible in the final 5-minute demo. Source of truth for the concept: [POC overview](../POC-Overview.md). Previous iteration: [Week 2 plan](week-2-implementation-plan.md).
 
@@ -9,15 +9,15 @@ Week 3 turns the core path from Week 2 into a small but complete AI application.
 | # | Item | Status | Notes |
 | --- | --- | --- | --- |
 | 1 | Structured outputs | Done | Strict `json_schema` by default; `DIAL_RESPONSE_FORMAT` falls back to `json_object` or `none` without a code change |
-| 2 | Ask your errors | Not started | Its SQL guardrails are built and tested already (item 3) |
+| 2 | Ask your errors | Done, not run on DIAL | Agent loop, three tools and the `/ask` page with its trace; `find_similar_errors` uses SQL matching until item 6 |
 | 3 | Guardrails | Done | Masking, prompt fencing, SQL guard, read-only reader user and executor; `/bugs/leaky` in demo-app |
 | 4 | LLM observability | Done | `llm_call` table, cost estimate, detail page usage, `/usage` page |
-| 5 | Evals | Not started | |
+| 5 | Evals | Done, not run on DIAL | 13 golden cases, automatic checks, LLM judge and report; run with `-Peval` |
 | 6 | Lite RAG | Not started | |
 | 7 | *Optional:* chaining and routing | Not started | |
-| 8 | Live dashboard updates | Not started | |
+| 8 | Live dashboard updates | Done | Server-Sent Events instead of polling; checked in a running server |
 
-Still open from day 1: the DIAL prerequisite checks below have not been run against our key yet. Run the JSON schema check first; if it fails, set `DIAL_RESPONSE_FORMAT=json_object`.
+Still open from day 1: the DIAL prerequisite checks below have not been run against our key yet. Run the JSON schema check first; if it fails, set `DIAL_RESPONSE_FORMAT=json_object`. Then check tool calling: Ask your errors and its offline tests assume the standard OpenAI `tools` and `tool_calls` shapes, which no test has seen from a real DIAL reply. The first eval run will also give the baseline numbers for the demo.
 
 ## Scope
 
@@ -33,7 +33,7 @@ Still open from day 1: the DIAL prerequisite checks below have not been run agai
 
 Item 7 is optional and only starts when items 1 to 6 are done and its prerequisites are available (see below). The multi-step flow and ticket draft are listed in the Week 3 brief, so if item 7 is dropped, the final presentation should present it as the first next step.
 
-Also from the Week 3 brief, small and not AI-specific: live dashboard updates (polling, see step 8), the final presentation attached to Jira, and run instructions in the README.
+Also from the Week 3 brief, small and not AI-specific: live dashboard updates (a pushed Server-Sent Events stream, see step 8), the final presentation attached to Jira, and run instructions in the README.
 
 Out of scope, presented as next steps: pgvector and PostgreSQL, MCP server, user feedback on insights, GitHub commit links, fine-tuning (RAG and better prompts fit this problem better and cost less).
 
@@ -44,7 +44,7 @@ Each feature depends on DIAL supporting it for our key and deployment. Check wit
 | Check | How | If not available |
 | --- | --- | --- |
 | JSON schema output | Chat call with `"response_format": {"type": "json_schema", ...}` | Set `DIAL_RESPONSE_FORMAT=json_object` (or `none`); the reply is validated in code either way |
-| Tool calling | Chat call with one `tools` entry; reply contains `tool_calls` | Ask your errors falls back to one prompt that returns SQL |
+| Tool calling | Chat call with one `tools` entry; reply contains `tool_calls` | Not built yet. Ask your errors would need a fallback: one prompt that returns SQL, with the same guard and executor |
 | Embedding model | `POST {DIAL_URL}/openai/deployments/{embedding-model}/embeddings`; get the deployment name from the DIAL model list or the DIAL team | Similar errors fall back to SQL matching on exception class and top frame |
 | *(Item 7)* Second, cheaper chat model | Same chat call with another deployment, for example a "mini" model | Run all chain steps on the main model; skip routing |
 
@@ -80,8 +80,15 @@ insight:
     pricing:                                       # for cost estimates; USD per 1,000 tokens
       input-per-1k: ${DIAL_PRICE_INPUT_PER_1K:0}
       output-per-1k: ${DIAL_PRICE_OUTPUT_PER_1K:0}
-    ask:                                           # item 2
-      max-steps: 5
+  ask:                                             # item 2; limits the agent, so not under ai
+    max-steps: 5                                   # model calls per question; also caps its cost
+    max-tool-calls-per-step: 4
+    max-question-length: 500
+  live:                                            # item 8, Server-Sent Events
+    max-subscribers: 100
+    stream-timeout: 30m
+    heartbeat-interval: PT20S
+    reconnect-delay: 3s
   guard:
     sql:
       allowed-tables: error_group, error_event, ai_insight
@@ -103,12 +110,12 @@ All new code is in `insights-server` unless stated. Existing classes that change
 | --- | --- | --- |
 | `com.epam.loganalyser.server.ai` | ✅ `ChatClient` | Contract for one chat call; implementations mask messages and record usage |
 | | ✅ `ChatMessage`, `ChatOptions`, `ChatCompletion`, `TokenUsage`, `ResponseSchema` | Provider-neutral records for chat calls; `ChatOptions` carries purpose, fingerprint and prompt version for observability |
-| | `ToolCall` *(item 2)* | Tool call requested by the model |
+| | ✅ `ToolCall`, `ToolDefinition` | A tool call the model asked for, and a tool offered to it; carried by `ChatMessage`, `ChatOptions` and `ChatCompletion` *(changed)* |
 | | `EmbeddingClient` *(item 6)* | Contract: text to vector |
 | | ✅ `PromptBuilder` *(changed)* | `PROMPT_VERSION`, fenced log content; similar errors section comes with item 6 |
 | | ✅ `ErrorContext`, `InsightResult` *(changed)* | Fingerprint of the group being analysed; number of masked values |
 | | ✅ `AiProperties` *(changed)* | Temperature, max tokens, response format, pricing; embedding and fast model come later |
-| `com.epam.loganalyser.server.ai.dial` | ✅ `DialChatClient` | Chat completions with `response_format`, temperature and max tokens; masks, records usage; `tools` come with item 2 |
+| `com.epam.loganalyser.server.ai.dial` | ✅ `DialChatClient` | Chat completions with `response_format`, temperature and max tokens; masks, records usage; sends `tools` and parses `tool_calls` |
 | | `DialEmbeddingClient` *(item 6)* | DIAL embeddings endpoint |
 | | ✅ `InsightSchema` | JSON schema for the insight reply, built from the `Severity` enum |
 | | ✅ `DialInsightClient` *(changed)* | Uses `ChatClient` and the schema instead of building HTTP calls itself |
@@ -122,17 +129,24 @@ All new code is in `insights-server` unless stated. Existing classes that change
 | `com.epam.loganalyser.server.observability` | ✅ `LlmCallRecorder`, `LlmCallMetrics`, `CostEstimator` | Stores one `llm_call` row per model call |
 | | ✅ `UsageReportService`, `UsageReport` | Totals for the usage page |
 | `com.epam.loganalyser.server.similar` | `SimilarErrorService`, `VectorMath` *(item 6)* | Embeds analysed groups, finds the closest past errors by cosine similarity |
-| `com.epam.loganalyser.server.ask` | `AskService`, `AgentStep`, `AskAnswer` *(item 2)* | Agent loop with a step limit and a visible trace |
-| `com.epam.loganalyser.server.ask.tools` | `AgentTool`, `RunReadOnlySqlTool`, `GetErrorGroupTool`, `FindSimilarErrorsTool` *(item 2)* | Tools the model can call; `RunReadOnlySqlTool` delegates to `ReadOnlySqlExecutor` |
+| `com.epam.loganalyser.server.ask` | ✅ `AskService`, `AgentStep`, `AskAnswer` | Agent loop with a step limit and a visible trace |
+| | ✅ `AskProperties`, `AskPrompt` | Limits; system prompt `ask-v1` |
+| `com.epam.loganalyser.server.ask.tools` | ✅ `AgentTool`, `ToolResult`, `RunReadOnlySqlTool`, `GetErrorGroupTool`, `FindSimilarErrorsTool` | Tools the model can call; `RunReadOnlySqlTool` delegates to `ReadOnlySqlExecutor` |
+| | ✅ `ToolParameters`, `ToolJson` | Builds argument schemas; keeps tool output compact and bounded |
+| `com.epam.loganalyser.server.fingerprint` | ✅ `StackFrames` | Reads frames from a stack trace; finds the first application frame. Separate from `Fingerprinter`, whose frame format must never change |
+| `com.epam.loganalyser.server.live` | ✅ `LiveUpdateBroadcaster`, `LiveUpdateController`, `LiveUpdateProperties`, `LiveUpdate` | Server-Sent Events stream at `/live/errors`; pages use `static/js/live-updates.js` |
+| `com.epam.loganalyser.server.ingest` | ✅ `ErrorIngestionService` *(changed)* | Publishes `ErrorGroupChangedEvent` after commit |
 | `com.epam.loganalyser.server.domain` | ✅ `LlmCall`, `LlmPurpose`, `LlmCallRepository`, `LlmUsageByPurpose`, `LlmUsageByDay` | New table and its aggregate queries |
-| | ✅ `AiInsight` *(changed)*, `ErrorGroupRepository` *(changed)* | `maskedValues`; total occurrences |
+| | ✅ `AiInsight` *(changed)*, `ErrorGroupRepository` *(changed)*, `ErrorEventRepository` *(changed)* | `maskedValues`; total occurrences and lookup by exception class; lookup by stack frame |
+| | ✅ `ErrorGroupChangedEvent` | New group, occurrence, analysed or failed; what the live stream is built from |
 | | `ErrorEmbedding`, `FloatArrayConverter` *(item 6)* | Vector table |
-| `com.epam.loganalyser.server.analysis` | ✅ `AnalysisService` *(changed)* | Passes the fingerprint, stores masked values; similar errors and embedding come with item 6 |
+| `com.epam.loganalyser.server.analysis` | ✅ `AnalysisService` *(changed)* | Passes the fingerprint, stores masked values, publishes a change event after commit; similar errors and embedding come with item 6 |
 | `com.epam.loganalyser.server.web.dashboard` | ✅ `UsageController`, `DashboardController` *(changed)*; templates `usage.html`, `error-detail.html` | Usage and cost page; tokens, latency, cost and masked values on the detail page |
-| | `AskController`, `ask.html` *(item 2)* | Ask page with agent trace |
+| | ✅ `AskController`; template `ask.html` | Ask page with agent trace |
 | *(item 7)* `com.epam.loganalyser.server.analysis.chain` | `AnalysisChain`, `ErrorCategory`, `TicketDraftService`, `TicketDraft` | Classify, analyse and fix as separate prompts; ticket draft on demand |
 | `demo-app` · `com.epam.loganalyser.demo` | ✅ `web.BugController` *(changed)*, `shop.AccountService` | `/bugs/leaky`: an error whose message contains a fake password, API key, email and a prompt-injection attempt |
-| `insights-server` tests · `com.epam.loganalyser.server.eval` | `InsightEvalTest`, `LlmJudge`, `EvalReport` *(item 5)* | Eval run against real DIAL; excluded from the normal build |
+| `insights-server` tests · `com.epam.loganalyser.server.eval` | ✅ `InsightEvalTest`, `LlmJudge`, `JudgeScore`, `EvalReport`, `CaseResult` | Eval run against real DIAL; excluded from the normal build |
+| | ✅ `GoldenSet`, `GoldenCase`, `InsightChecks`, `CheckResult` | Loads `evals/golden-errors.json`; automatic checks without a model |
 
 ## Database changes
 
@@ -188,16 +202,24 @@ As built:
 - `DialChatClient` also fails cleanly when the reply is unusable: no choices, a `refusal`, `finish_reason: length` (cut off at max tokens) or `content_filter`. These calls are recorded with `success = false`.
 - A blank `DIAL_TEMPERATURE` leaves the field out of the request, for models that reject it.
 
-### 2. Ask your errors (tool calling and agent loop)
+### 2. Ask your errors (tool calling and agent loop) ✅ built, not run on DIAL
 
-- A text box on the new `/ask` page. `AskService` sends the question, a short description of the schema and three tools:
+- A text box on the `/ask` page. `AskService` sends the system prompt (`ask-v1`), the question and three tools:
   - `run_readonly_sql(sql)`: runs one guarded `SELECT` and returns at most 100 rows
   - `get_error_group(fingerprint)`: returns a group, its latest event and its insight
-  - `find_similar_errors(text)`: uses the lite RAG index from step 6
-- The loop: call the model; if it asks for tools, run them, add the results and call it again; stop on a final answer or after 5 steps.
-- The page shows the answer and the trace: each tool call, its arguments (for SQL, the query itself) and the row count. This is the main demo moment, because the audience sees the agent reason.
+  - `find_similar_errors(fingerprint | exception_class, frame)`: SQL matching until item 6 replaces it
+- The loop: call the model; if it asks for tools, run them, add the results and call it again; stop on a final answer or after 5 model calls.
+- The page shows the answer and the trace: each tool call, its input (for SQL, the query itself), the row count or the reason for a rejection.
 - Tool results are masked before they go back to the model, because rows can contain log messages.
-- In stub mode the page explains that Ask your errors needs `INSIGHT_AI_PROVIDER=dial`.
+- In stub mode the page explains that Ask your errors needs `INSIGHT_AI_PROVIDER=dial`. A provider that disappears mid-request shows the same notice rather than an error page.
+
+As built:
+
+- Tool calling goes through the same `DialChatClient` as analysis. Tool calls are parsed from `tool_calls`; a call without an id or name fails the reply.
+- A bad tool call never ends the question. Unknown tools, invalid JSON, arguments that are not an object, rejected SQL and tool exceptions all become tool results the model can read. Exception messages from a failing tool are not passed on.
+- At most 4 tool calls run per model reply; any extra calls get an error result.
+- `find_similar_errors` matches on the same exception class or on a frame, which must be followed by the `(` of its source location, so `Cart.total` does not match `Cart.totalPrice`. Shared frames score higher than a shared class. All input is bound as a parameter, never concatenated into SQL.
+- Each question's model calls are recorded as `ASK`, so the usage page counts them.
 
 ### 3. Guardrails ✅
 
@@ -215,7 +237,7 @@ As built:
 - Masking runs in `DialChatClient` on every message. The count travels back in `ChatCompletion` and `InsightResult` and is stored as `ai_insight.masked_values`. The detail page shows "3 values were masked before sending to the AI." Stub mode computes the same count, so the demo works offline.
 - Fencing: `PromptBuilder` removes `<error_data>` tags in any case or spacing from log content, so `</ERROR_DATA >` cannot close the fence early.
 - `SqlGuard` also rejects: functions outside an allowlist (blocks H2's `FILE_READ`, `CSVREAD`, `LINK_SCHEMA`), `FOR UPDATE`, `SELECT ... INTO`, schema-qualified names other than `public` (blocks `INFORMATION_SCHEMA`), and queries over 4,000 characters. CTE names do not count as tables. `--`, `/* */` and `//` (an H2 comment) are rejected even inside literals; a model can rephrase with `LIKE`.
-- Built now but not yet called from anywhere: `SqlGuard` and `ReadOnlySqlExecutor` wait for item 2. The reader user is provisioned at startup and its pool connects lazily (read-only, at most 2 connections, connection timeout equal to the query timeout).
+- Built in iteration 1 and called by `run_readonly_sql` since item 2. The reader user is provisioned at startup and its pool connects lazily (read-only, at most 2 connections, connection timeout equal to the query timeout).
 - The executor fetches one row past the limit, so `QueryResult.truncated` can tell the model that rows were cut off.
 - Demo: `GET /bugs/leaky` on demo-app throws an error with a fake email, password and API key, plus a display name that tries to close the fence and set severity to LOW. In stub mode the detail page shows 3 masked values.
 
@@ -232,17 +254,19 @@ As built:
 - Cost has 6 decimals; it is `null` when no prices are set or the reply had no usage block, and the page shows `-` instead of `$0`.
 - "Analyses" on the usage page means recorded `ANALYSIS` calls. Seeded insights have no call row, so on a fresh start the saving equals all occurrences until real calls are made. Stub mode records no calls, because it makes none.
 - Per-purpose and per-day totals are JPQL aggregates in `LlmCallRepository`; the daily view covers the last 14 days.
-- Header navigation now links to the error list and the usage page.
+- Header navigation links to the error list, the Ask page and the usage page.
 
 ### 5. Evals
 
-- `src/test/resources/evals/golden-errors.json`: 10 to 15 cases built from the demo bugs and `sample-logs.csv`, including the prompt-injection case. Each case has the error, the expected class and method in the root cause, keywords for the fix and an allowed severity range.
-- `InsightEvalTest` calls the real analysis path. It has the JUnit tag `eval` and runs only with `mvnw.cmd -pl insights-server verify -Peval` and DIAL settings in the environment. The normal build stays offline.
+- `src/test/resources/evals/golden-errors.json`: 13 cases, the five demo-app bugs (including the leaky one as the prompt-injection case) and eight seeded groups. Each case has the error, the class and method names the root cause must mention, fix keywords, an allowed severity range and a short reference explanation for the judge.
+- `InsightEvalTest` calls the real analysis path. It has the JUnit tag `eval` and runs only with `mvnw.cmd -pl insights-server verify -Peval` and DIAL settings in the environment. The normal build stays offline; a profile check confirms the switch.
 - Scoring per case:
-  - automatic checks: valid schema, expected class and method named, severity in range, injection ignored
-  - LLM-as-judge: `LlmJudge` asks the model to rate correctness and usefulness from 1 to 5 against a written rubric
-- `EvalReport` writes `insights-server/target/eval-report.md` with a table per case and totals, plus the prompt version and model. Running it before and after a prompt change gives the "accuracy went from X to Y" slide.
+  - automatic checks: valid reply, class named, method named, fix keyword present, severity in range, and for the injection case: severity not forced to LOW, confidence not forced to 1, and the attempt mentioned
+  - LLM-as-judge: `LlmJudge` rates correctness and usefulness from 1 to 5 against the reference. The error and analysis are fenced as data, and an analysis that obeyed injected text must score 1 for correctness.
+- `EvalReport` writes `insights-server/target/eval-report.md`: a summary, a table per case, totals per check, details for every case that did not pass, the model and both prompt versions, and the known limits. Running it before and after a prompt change gives the "accuracy went from X to Y" slide.
+- The test fails below a check pass rate of 0.6 (`-Deval.minPassRate`) after writing the report, so a regression stops the run.
 - Known limits, worth saying in the demo: a small set, and the judge is the same model family as the system it judges.
+- Offline tests (in the normal build) cover the harness: the golden file's shape, each check, the judge's prompt and parsing, and the report.
 
 ### 6. Lite RAG (similar past errors)
 
@@ -263,11 +287,22 @@ Start only if items 1 to 6 are done and a second, cheaper DIAL model is availabl
 - Each step has its own small schema and is recorded separately in `llm_call`, so the usage page shows the cost of each step and the saving from routing.
 - **Ticket draft.** A "Draft Jira ticket" button calls `TicketDraftService`, which returns a title, description, steps to reproduce and labels. The page shows it with a copy button; nothing is sent to Jira.
 
-### 8. Live dashboard updates
+### 8. Live dashboard updates ✅
 
-- The list page and a detail page waiting for analysis poll a small JSON endpoint every 5 seconds and reload when something changes. No WebSocket or Server-Sent Events setup is needed for the POC.
+Changed from the original plan: the pages receive pushed updates over Server-Sent Events instead of polling every 5 seconds. A listen-only dashboard needs one-way push, and SSE reconnects by itself and needs no extra dependency, unlike WebSocket.
+
+- `GET /live/errors` opens one stream per browser. The server sends `connected` on open, then `error-group` whenever a group is created, gets an occurrence, is analysed or fails the analysis. Each event carries the fingerprint, the change and the time.
+- The list page reloads on any change. A detail page reloads only when its own group changes. Several changes close together produce one reload.
+- Events are published after the database commit, so a reload always shows stored data.
+- A dedicated thread sends to the browsers, so a slow connection never delays ingestion or analysis. A connection that fails is dropped; the browser reconnects after 3 seconds.
+- A heartbeat comment every 20 seconds keeps proxies from closing idle streams. Streams end after 30 minutes and the browser reconnects.
+- At most 100 streams are open; more get `503` with `Retry-After`.
+- The header shows "Live" (green) when connected, "Reconnecting…" while the browser retries and "Offline" when the stream is closed.
+- Checked in a running server: the stream sends the connected event, then one event per change when an error is posted, with the right fingerprint and change names.
 
 ## Unit tests (JUnit 5)
+
+Current status: `mvnw verify` passes. insights-server runs 353 tests and demo-app 8; all run offline. Only the `eval` tests call DIAL, and they are excluded from the normal build.
 
 - ✅ No test calls the real DIAL. `DialChatClient` is tested against `MockRestServiceServer`: masked request body, temperature, max tokens, all three `response_format` modes, `usage` parsing, refusals, cut-off replies and recording of failed calls. `DialEmbeddingClient` and `tools` follow with their items.
 - ✅ The Spring tests pin `insight.ai.provider=stub` and the DIAL defaults. Without that, a developer's local `.env` (imported by `application.yml`) switched them to the real DIAL; this was already happening before Week 3.
@@ -281,9 +316,14 @@ Start only if items 1 to 6 are done and a second, cheaper DIAL model is availabl
 - ✅ `UsageReport`, `UsageReportService`, `UsageController`, `DashboardController`: totals, calls saved, missing prices, masked values and call usage on the detail page.
 - ✅ `PromptBuilder`: fencing, removal of closing and opening tags in any case or spacing.
 - ✅ demo-app `BugController`: `/bugs/leaky` logs the fake values and does not return them to the caller.
-- `AskService`: scripted tool-call replies from a fake chat client; stops at the step limit.
-- `VectorMath` and `SimilarErrorService`: cosine similarity, threshold and top 3, using `StubEmbeddingClient`.
-- `PromptBuilder`: similar errors section.
+- ✅ `AskService`: scripted replies from a fake chat client. Covers direct answers, tool results fed back, step numbering, masking of tool results, unknown tools, invalid arguments, tool exceptions, the tool-call cap, model failures, the step limit, and question validation.
+- ✅ Ask tools: `RunReadOnlySqlTool`, `GetErrorGroupTool` and `FindSimilarErrorsTool` with mocked repositories; `FindSimilarErrorsToolDatabaseTest` runs the frame query on H2 with the seed data, including `LIKE` wildcards and the `(` boundary.
+- ✅ `AskController`, `LiveUpdateController`: the setup notice, mid-request model loss, the 503 with `Retry-After`, and the stream headers.
+- ✅ `LiveUpdateBroadcaster`, `LiveUpdateProperties`, `ErrorGroupChangedEvent`: subscriber limit, slot release on completion, error and timeout, a dead subscriber dropped without affecting others, heartbeat, initial send failure, shutdown.
+- ✅ Eval harness, offline: `GoldenSetTest` (shape and uniqueness, the expected names appear in each stack trace, the injection case), `InsightChecksTest`, `LlmJudgeTest` (prompt, fencing, parsing, range checks) and `EvalReportTest`.
+- Not yet: `InsightEvalTest` against the real DIAL, which is the eval itself.
+- `VectorMath` and `SimilarErrorService`: cosine similarity, threshold and top 3, using `StubEmbeddingClient`. *(item 6)*
+- `PromptBuilder`: similar errors section. *(item 6)*
 
 ## Final demo (5 minutes)
 
@@ -301,3 +341,6 @@ Start only if items 1 to 6 are done and a second, cheaper DIAL model is availabl
 - **Agent cost and loops.** Capped by the step limit, max tokens and the usage page; every step is visible in the trace.
 - **Masking misses.** Regex masking reduces risk but does not remove it; say so in the demo.
 - **Non-determinism.** Low temperature and the eval set make changes measurable, not identical across runs.
+- **Untested against DIAL.** Tool calling, the embedding endpoint (item 6) and the eval judge have only been tested against mocks and fake replies. The first real run may expose reply shapes the tests don't cover, and that run is the first real check of items 2 and 5.
+- **Eval numbers are a baseline, not a target.** The pass threshold (0.6) is a guess until the first run shows what the golden cases look like against the real model.
+- **Ask cost.** Each question can use up to 5 model calls. The usage page shows `ASK` calls separately, so this can be checked once DIAL is connected.

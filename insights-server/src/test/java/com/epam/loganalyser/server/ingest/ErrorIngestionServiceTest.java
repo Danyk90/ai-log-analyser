@@ -3,6 +3,7 @@ package com.epam.loganalyser.server.ingest;
 import com.epam.loganalyser.server.domain.ErrorEvent;
 import com.epam.loganalyser.server.domain.ErrorEventRepository;
 import com.epam.loganalyser.server.domain.ErrorGroup;
+import com.epam.loganalyser.server.domain.ErrorGroupChangedEvent;
 import com.epam.loganalyser.server.domain.ErrorGroupRepository;
 import com.epam.loganalyser.server.domain.GroupStatus;
 import com.epam.loganalyser.server.fingerprint.Fingerprinter;
@@ -85,7 +86,9 @@ class ErrorIngestionServiceTest {
         assertThat(existing.getLastSeen()).isEqualTo(LocalDateTime.of(2026, 12, 11, 9, 30));
         verify(groupRepository, never()).save(any());
         verify(eventRepository).save(any(ErrorEvent.class));
-        verify(eventPublisher, never()).publishEvent(any());
+        verify(eventPublisher).publishEvent(
+                new ErrorGroupChangedEvent(fingerprint, ErrorGroupChangedEvent.Change.OCCURRENCE));
+        verify(eventPublisher, never()).publishEvent(any(NewErrorGroupEvent.class));
     }
 
     @Test

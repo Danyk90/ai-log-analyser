@@ -20,6 +20,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
@@ -54,6 +55,8 @@ class AnalysisServiceTest {
     private AiInsightRepository insightRepository;
     @Mock
     private TransactionTemplate transactionTemplate;
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     private ErrorGroup group;
     private AnalysisService service;
@@ -67,7 +70,7 @@ class AnalysisServiceTest {
         group = new ErrorGroup(FINGERPRINT, "order-service", "java.lang.NullPointerException",
                 LocalDateTime.of(2026, 12, 11, 9, 0));
         service = new AnalysisService(insightClient, groupRepository, eventRepository, insightRepository,
-                transactionTemplate, Clock.fixed(Instant.parse("2026-12-11T10:00:00Z"), ZoneOffset.UTC));
+                transactionTemplate, eventPublisher, Clock.fixed(Instant.parse("2026-12-11T10:00:00Z"), ZoneOffset.UTC));
     }
 
     @Test

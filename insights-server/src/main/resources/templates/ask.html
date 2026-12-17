@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ask your errors · AI Log Insight</title>
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+</head>
+<body>
+<header>
+    <a th:href="@{/}">AI Log Insight</a>
+    <nav><a th:href="@{/}">Errors</a><a th:href="@{/ask}" aria-current="page">Ask</a><a th:href="@{/usage}">AI usage</a></nav>
+</header>
+<main>
+    <h1>Ask your errors</h1>
+    <p class="muted">The AI answers by calling read-only tools: guarded SQL, error group lookup and similar errors.
+        Every tool call is shown below the answer.</p>
+
+    <div class="notice" th:unless="${available}">
+        Ask your errors needs a real model that can call tools. Start the server with
+        <span class="mono">INSIGHT_AI_PROVIDER=dial</span> and the DIAL settings.
+    </div>
+
+    <div class="card">
+        <form method="post" th:action="@{/ask}" class="ask-form">
+            <label for="question" class="muted">Question</label>
+            <textarea id="question" name="question" rows="2" required
+                      th:attr="maxlength=${maxLength}" th:text="${question}"
+                      th:disabled="${!available}"
+                      placeholder="Which errors grew most this week?"></textarea>
+            <div class="ask-actions">
+                <button type="submit" th:disabled="${!available}">Ask</button>
+                <span class="muted small">Answers take a few seconds: each tool call is a round trip to the model.</span>
+            </div>
+            <p class="status-ANALYSIS_FAILED" th:if="${inputError}" th:text="${inputError}">Enter a question.</p>
+        </form>
+        <div class="examples" th:if="${available}">
+            <span class="muted small">Try:</span>
+            <button type="button" class="link-button" th:each="example : ${examples}" th:text="${example}"
+                    th:attr="data-question=${example}"
+                    onclick="document.getElementById('question').value = this.dataset.question">Example</button>
+        </div>
+    </div>
+
+    <th:block th:if="${answer != null}">
+        <div class="card">
+            <h2>Answer</h2>
+            <p class="answer" th:if="${answer.answered()}" th:text="${answer.answer()}">There are 3 errors...</p>
+            <p class="status-ANALYSIS_FAILED" th:unless="${answer.answered()}" th:text="${answer.error()}">Stopped.</p>
+            <div class="meta muted">
+                <span th:text="${answer.modelCalls()} + (${answer.modelCalls() == 1} ? ' model call' : ' model calls')">2 model calls</span>
+                <span th:text="${answer.steps().size()} + (${answer.steps().size() == 1} ? ' tool call' : ' tool calls')">1 tool call</span>
+                <span th:if="${answer.maskedValues() > 0}"
+                      th:text="${answer.maskedValues()} + ' values masked in tool results'">2 values masked</span>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Agent trace</h2>
+            <p th:if="${answer.steps().isEmpty()}" class="muted">The model answered without calling a tool.</p>
+            <table th:unless="${answer.steps().isEmpty()}" class="trace">
+                <thead>
+                <tr>
+                    <th class="num">#</th>
+                    <th>Tool</th>
+                    <th>Input</th>
+                    <th>Result</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="step : ${answer.steps()}">
+                    <td class="num" th:text="${step.number()}">1</td>
+                    <td class="mono" th:text="${step.tool()}">run_readonly_sql</td>
+                    <td><pre class="mono" th:text="${step.input()}">SELECT ...</pre></td>
+                    <td>
+                        <span class="badge" th:classappend="${step.success()} ? 'step-ok' : 'step-rejected'"
+                              th:text="${step.success()} ? 'OK' : 'Error'">OK</span>
+                        <div th:text="${step.result()}">12 rows</div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </th:block>
+</main>
+</body>
+</html>

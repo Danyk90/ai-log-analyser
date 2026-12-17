@@ -51,6 +51,17 @@ insight:
     pricing:
       input-per-1k: ${DIAL_PRICE_INPUT_PER_1K:0}
       output-per-1k: ${DIAL_PRICE_OUTPUT_PER_1K:0}
+  ask:
+    # Each step is one model call; this also caps the cost of a question
+    max-steps: 5
+    max-tool-calls-per-step: 4
+    max-question-length: 500
+  live:
+    # Server-Sent Events for the dashboard
+    max-subscribers: 100
+    stream-timeout: 30m
+    heartbeat-interval: PT20S
+    reconnect-delay: 3s
   guard:
     # Limits for model-generated SQL (used by Ask your errors)
     sql:

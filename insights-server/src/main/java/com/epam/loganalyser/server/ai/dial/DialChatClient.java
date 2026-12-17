@@ -8,6 +8,8 @@ import com.epam.loganalyser.server.ai.ChatOptions;
 import com.epam.loganalyser.server.ai.InsightException;
 import com.epam.loganalyser.server.ai.ResponseSchema;
 import com.epam.loganalyser.server.ai.TokenUsage;
+import com.epam.loganalyser.server.ai.ToolCall;
+import com.epam.loganalyser.server.ai.ToolDefinition;
 import com.epam.loganalyser.server.guard.masking.MaskedText;
 import com.epam.loganalyser.server.guard.masking.SensitiveDataMasker;
 import com.epam.loganalyser.server.observability.LlmCallMetrics;
@@ -64,10 +66,10 @@ public class DialChatClient implements ChatClient {
         for (ChatMessage message : messages) {
             MaskedText masked = masker.mask(message.content());
             maskedValues += masked.replacements();
-            wireMessages.add(new WireMessage(message.role().name().toLowerCase(Locale.ROOT), masked.text()));
+            wireMessages.add(toWire(message, masked.text()));
         }
         WireRequest request = new WireRequest(wireMessages, dial.temperature(), dial.maxTokens(),
-                responseFormat(options.responseSchema()));
+                responseFormat(options.responseSchema()), tools(options.tools()));
 
         long started = clock.millis();
         WireResponse response;
@@ -96,18 +98,23 @@ public class DialChatClient implements ChatClient {
         TokenUsage usage = response == null || response.usage() == null
                 ? TokenUsage.UNKNOWN
                 : new TokenUsage(response.usage().promptTokens(), response.usage().completionTokens());
-        String content;
+        WireReply reply;
+        List<ToolCall> toolCalls;
         try {
-            content = contentOf(response);
+            reply = replyOf(response);
+            toolCalls = toolCallsOf(reply);
+            if (toolCalls.isEmpty() && isBlank(reply.content())) {
+                throw new InsightException("DIAL reply is empty");
+            }
         } catch (InsightException e) {
             record(options, model, usage, started, false);
             throw e;
         }
         record(options, model, usage, started, true);
-        return new ChatCompletion(content, model, usage, maskedValues);
+        return new ChatCompletion(reply.content(), model, usage, maskedValues, toolCalls);
     }
 
-    private String contentOf(WireResponse response) {
+    private WireReply replyOf(WireResponse response) {
         if (response == null || response.choices() == null || response.choices().isEmpty()
                 || response.choices().getFirst().message() == null) {
             throw new InsightException("DIAL returned no choices");
@@ -122,10 +129,39 @@ public class DialChatClient implements ChatClient {
         if ("content_filter".equals(choice.finishReason())) {
             throw new InsightException("DIAL reply was blocked by the content filter");
         }
-        if (isBlank(choice.message().content())) {
-            throw new InsightException("DIAL reply is empty");
+        return choice.message();
+    }
+
+    private static List<ToolCall> toolCallsOf(WireReply reply) {
+        if (reply.toolCalls() == null) {
+            return List.of();
         }
-        return choice.message().content();
+        List<ToolCall> calls = new ArrayList<>(reply.toolCalls().size());
+        for (WireToolCall call : reply.toolCalls()) {
+            if (call == null || isBlank(call.id()) || call.function() == null || isBlank(call.function().name())) {
+                throw new InsightException("DIAL returned a tool call without id or name");
+            }
+            calls.add(new ToolCall(call.id(), call.function().name(), call.function().arguments()));
+        }
+        return calls;
+    }
+
+    private static WireMessage toWire(ChatMessage message, String maskedContent) {
+        List<WireToolCall> toolCalls = message.toolCalls().isEmpty() ? null : message.toolCalls().stream()
+                .map(call -> new WireToolCall(call.id(), "function", new WireFunctionCall(call.name(), call.arguments())))
+                .toList();
+        return new WireMessage(message.role().name().toLowerCase(Locale.ROOT), maskedContent, toolCalls,
+                message.toolCallId());
+    }
+
+    private static List<WireTool> tools(List<ToolDefinition> tools) {
+        if (tools.isEmpty()) {
+            return null;
+        }
+        return tools.stream()
+                .map(tool -> new WireTool("function",
+                        new WireFunction(tool.name(), tool.description(), tool.parameters())))
+                .toList();
     }
 
     private Object responseFormat(ResponseSchema schema) {
@@ -159,10 +195,30 @@ public class DialChatClient implements ChatClient {
             List<WireMessage> messages,
             Double temperature,
             @JsonProperty("max_tokens") Integer maxTokens,
-            @JsonProperty("response_format") Object responseFormat) {
+            @JsonProperty("response_format") Object responseFormat,
+            List<WireTool> tools) {
     }
 
-    record WireMessage(String role, String content) {
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    record WireMessage(
+            String role,
+            String content,
+            @JsonProperty("tool_calls") List<WireToolCall> toolCalls,
+            @JsonProperty("tool_call_id") String toolCallId) {
+    }
+
+    record WireTool(String type, WireFunction function) {
+    }
+
+    record WireFunction(String name, String description, JsonNode parameters) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record WireToolCall(String id, String type, WireFunctionCall function) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record WireFunctionCall(String name, String arguments) {
     }
 
     record TypeOnlyFormat(String type) {
@@ -187,7 +243,8 @@ public class DialChatClient implements ChatClient {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record WireReply(String role, String content, String refusal) {
+    record WireReply(String role, String content, String refusal,
+                     @JsonProperty("tool_calls") List<WireToolCall> toolCalls) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
