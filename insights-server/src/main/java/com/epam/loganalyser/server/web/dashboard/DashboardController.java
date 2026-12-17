@@ -8,6 +8,8 @@ import com.epam.loganalyser.server.domain.ErrorEventRepository;
 import com.epam.loganalyser.server.domain.ErrorGroup;
 import com.epam.loganalyser.server.domain.ErrorGroupNotFoundException;
 import com.epam.loganalyser.server.domain.ErrorGroupRepository;
+import com.epam.loganalyser.server.domain.LlmCallRepository;
+import com.epam.loganalyser.server.domain.LlmPurpose;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -29,13 +31,16 @@ public class DashboardController {
     private final ErrorGroupRepository groupRepository;
     private final ErrorEventRepository eventRepository;
     private final AiInsightRepository insightRepository;
+    private final LlmCallRepository llmCallRepository;
     private final AnalysisService analysisService;
 
     public DashboardController(ErrorGroupRepository groupRepository, ErrorEventRepository eventRepository,
-                               AiInsightRepository insightRepository, AnalysisService analysisService) {
+                               AiInsightRepository insightRepository, LlmCallRepository llmCallRepository,
+                               AnalysisService analysisService) {
         this.groupRepository = groupRepository;
         this.eventRepository = eventRepository;
         this.insightRepository = insightRepository;
+        this.llmCallRepository = llmCallRepository;
         this.analysisService = analysisService;
     }
 
@@ -56,6 +61,9 @@ public class DashboardController {
                 .orElseThrow(() -> new ErrorGroupNotFoundException(fingerprint));
         model.addAttribute("group", group);
         model.addAttribute("insight", insightRepository.findByFingerprint(fingerprint).orElse(null));
+        model.addAttribute("analysisCall", llmCallRepository
+                .findFirstByFingerprintAndPurposeAndSuccessTrueOrderByCreatedAtDesc(fingerprint, LlmPurpose.ANALYSIS)
+                .orElse(null));
         model.addAttribute("events", eventRepository.findTop10ByFingerprintOrderByOccurredAtDesc(fingerprint));
         return "error-detail";
     }

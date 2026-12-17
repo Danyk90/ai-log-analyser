@@ -7,7 +7,10 @@
     <link rel="stylesheet" th:href="@{/css/dashboard.css}">
 </head>
 <body>
-<header><a th:href="@{/}">AI Log Insight</a></header>
+<header>
+    <a th:href="@{/}">AI Log Insight</a>
+    <nav><a th:href="@{/}" aria-current="page">Errors</a><a th:href="@{/usage}">AI usage</a></nav>
+</header>
 <main>
     <h1>Error groups</h1>
     <p class="muted">Repeated errors are grouped by fingerprint. Each new group is explained once by AI.</p>

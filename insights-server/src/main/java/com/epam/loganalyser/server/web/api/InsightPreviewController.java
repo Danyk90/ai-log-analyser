@@ -32,7 +32,9 @@ public class InsightPreviewController {
     @PostMapping("/preview")
     public InsightPreview preview(@Valid @RequestBody ErrorContext error) {
         long started = clock.millis();
-        InsightResult insight = insightClient.explain(error);
+        // A preview is not about a stored group, so a fingerprint in the request must not label the recorded call
+        InsightResult insight = insightClient.explain(new ErrorContext(
+                error.appName(), error.exceptionClass(), error.message(), error.stackTrace()));
         return new InsightPreview(properties.provider(), clock.millis() - started, insight);
     }
 

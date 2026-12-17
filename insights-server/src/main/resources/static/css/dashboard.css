@@ -39,9 +39,34 @@ header {
     background: var(--surface);
     border-bottom: 1px solid var(--border);
     padding: 12px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 24px;
 }
 
 header a { color: var(--text); text-decoration: none; font-weight: 600; }
+header nav { display: flex; gap: 16px; }
+header nav a { font-weight: 400; color: var(--muted); }
+header nav a[aria-current="page"] { color: var(--text); }
+
+.small { font-size: 12px; }
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+}
+
+.stat-value { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.guard-note {
+    margin: 12px 0 0;
+    padding: 6px 10px;
+    border-left: 4px solid var(--medium);
+    background: var(--bg);
+}
 
 main { max-width: 1200px; margin: 0 auto; padding: 24px; }
 

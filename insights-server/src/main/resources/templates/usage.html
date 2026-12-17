@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AI usage · AI Log Insight</title>
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+</head>
+<body>
+<header>
+    <a th:href="@{/}">AI Log Insight</a>
+    <nav><a th:href="@{/}">Errors</a><a th:href="@{/usage}" aria-current="page">AI usage</a></nav>
+</header>
+<main>
+    <h1>AI usage</h1>
+    <p class="muted">Every model call is recorded with its tokens, latency and estimated cost, including failed calls.</p>
+
+    <div class="stats">
+        <div class="card stat">
+            <div class="muted">Model calls</div>
+            <div class="stat-value" th:text="${report.totalCalls()}">12</div>
+        </div>
+        <div class="card stat">
+            <div class="muted">Tokens</div>
+            <div class="stat-value" th:text="${#numbers.formatInteger(report.totalTokens(), 1, 'COMMA')}">9,400</div>
+        </div>
+        <div class="card stat">
+            <div class="muted">Estimated cost</div>
+            <div class="stat-value" th:if="${report.costConfigured() and report.totalEstimatedCostUsd() != null}"
+                 th:text="'$' + ${#numbers.formatDecimal(report.totalEstimatedCostUsd(), 1, 'COMMA', 4, 'POINT')}">$0.0123</div>
+            <div class="stat-value muted" th:unless="${report.costConfigured() and report.totalEstimatedCostUsd() != null}">-</div>
+        </div>
+        <div class="card stat">
+            <div class="muted">AI calls saved by grouping</div>
+            <div class="stat-value" th:text="${report.callsSavedByGrouping()}">50</div>
+            <div class="muted small"
+                 th:text="${report.errorOccurrences()} + ' errors received, ' + ${report.analysisCalls()} + ' analysis calls made'">
+                58 errors received, 8 analysis calls made</div>
+        </div>
+    </div>
+    <p class="muted" th:unless="${report.costConfigured()}">
+        Cost is not estimated because no model prices are set. Set DIAL_PRICE_INPUT_PER_1K and DIAL_PRICE_OUTPUT_PER_1K
+        to see it.</p>
+
+    <div class="card">
+        <h2>By purpose</h2>
+        <p th:if="${report.byPurpose().isEmpty()}" class="muted">No model calls recorded yet.</p>
+        <table th:unless="${report.byPurpose().isEmpty()}">
+            <thead>
+            <tr>
+                <th>Purpose</th>
+                <th class="num">Calls</th>
+                <th class="num">Failed</th>
+                <th class="num hide-small">Prompt tokens</th>
+                <th class="num hide-small">Completion tokens</th>
+                <th class="num">Avg latency</th>
+                <th class="num">Est. cost</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="row : ${report.byPurpose()}">
+                <td th:text="${row.purpose()}">ANALYSIS</td>
+                <td class="num" th:text="${row.calls()}">10</td>
+                <td class="num" th:text="${row.failedCalls()}">1</td>
+                <td class="num hide-small" th:text="${row.promptTokens()}">6000</td>
+                <td class="num hide-small" th:text="${row.completionTokens()}">2000</td>
+                <td class="num" th:text="${#numbers.formatInteger(row.averageLatencyMs(), 1)} + ' ms'">1200 ms</td>
+                <td class="num" th:text="${row.estimatedCostUsd() != null} ? '$' + ${#numbers.formatDecimal(row.estimatedCostUsd(), 1, 4)} : '-'">$0.0100</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card">
+        <h2 th:text="'Last ' + ${days} + ' days (UTC)'">Last 14 days (UTC)</h2>
+        <p th:if="${report.byDay().isEmpty()}" class="muted">No model calls in this period.</p>
+        <table th:unless="${report.byDay().isEmpty()}">
+            <thead>
+            <tr>
+                <th>Day</th>
+                <th class="num">Calls</th>
+                <th class="num">Tokens</th>
+                <th class="num">Est. cost</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="row : ${report.byDay()}">
+                <td class="mono" th:text="${row.day()}">2026-12-17</td>
+                <td class="num" th:text="${row.calls()}">4</td>
+                <td class="num" th:text="${row.totalTokens()}">3200</td>
+                <td class="num" th:text="${row.estimatedCostUsd() != null} ? '$' + ${#numbers.formatDecimal(row.estimatedCostUsd(), 1, 4)} : '-'">$0.0040</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

@@ -80,8 +80,8 @@ public class AnalysisService {
         long started = clock.millis();
         InsightResult result;
         try {
-            result = insightClient.explain(new ErrorContext(
-                    group.getAppName(), group.getExceptionClass(), latest.getMessage(), latest.getStackTrace()));
+            result = insightClient.explain(new ErrorContext(group.getAppName(), group.getExceptionClass(),
+                    latest.getMessage(), latest.getStackTrace(), fingerprint));
         } catch (InsightException e) {
             log.warn("AI analysis failed for {}: {}", fingerprint, e.getMessage(), e);
             updateStatus(fingerprint, GroupStatus.ANALYSIS_FAILED);
@@ -110,9 +110,10 @@ public class AnalysisService {
         LocalDateTime analyzedAt = LocalDateTime.now(clock);
         insightRepository.findByFingerprint(fingerprint).ifPresentOrElse(
                 existing -> existing.update(summary, rootCause, suggestedFix, result.severity(),
-                        result.confidence(), result.model(), analysisMs, analyzedAt),
+                        result.confidence(), result.model(), analysisMs, result.maskedValues(), analyzedAt),
                 () -> insightRepository.save(new AiInsight(fingerprint, summary, rootCause, suggestedFix,
-                        result.severity(), result.confidence(), result.model(), analysisMs, analyzedAt)));
+                        result.severity(), result.confidence(), result.model(), analysisMs, result.maskedValues(),
+                        analyzedAt)));
     }
 
     private static String truncate(String value, int maxLength) {

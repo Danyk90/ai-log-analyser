@@ -74,7 +74,7 @@ class AnalysisServiceTest {
     void storesInsightAndMarksGroupAnalyzed() {
         givenGroupWithEvent();
         when(insightClient.explain(any())).thenReturn(new InsightResult("Summary", "Root cause", "Fix",
-                Severity.HIGH, new BigDecimal("0.80"), "gpt-test"));
+                Severity.HIGH, new BigDecimal("0.80"), "gpt-test", 3));
         when(insightRepository.findByFingerprint(FINGERPRINT)).thenReturn(Optional.empty());
 
         AnalysisOutcome outcome = service.analyze(FINGERPRINT);
@@ -86,13 +86,14 @@ class AnalysisServiceTest {
         assertThat(insight.getValue().getSeverity()).isEqualTo(Severity.HIGH);
         assertThat(insight.getValue().getModel()).isEqualTo("gpt-test");
         assertThat(insight.getValue().getAnalysisMs()).isZero();
+        assertThat(insight.getValue().getMaskedValues()).isEqualTo(3);
         assertThat(group.getStatus()).isEqualTo(GroupStatus.ANALYZED);
     }
 
     @Test
-    void sendsLatestEventToTheAi() {
+    void sendsLatestEventToTheAiLabelledWithTheFingerprint() {
         givenGroupWithEvent();
-        when(insightClient.explain(any())).thenReturn(new InsightResult("s", "r", "f", Severity.LOW, null, "m"));
+        when(insightClient.explain(any())).thenReturn(new InsightResult("s", "r", "f", Severity.LOW, null, "m", 0));
         when(insightRepository.findByFingerprint(FINGERPRINT)).thenReturn(Optional.empty());
 
         service.analyze(FINGERPRINT);
@@ -100,7 +101,8 @@ class AnalysisServiceTest {
         ArgumentCaptor<ErrorContext> context = ArgumentCaptor.forClass(ErrorContext.class);
         verify(insightClient).explain(context.capture());
         assertThat(context.getValue()).isEqualTo(new ErrorContext("order-service",
-                "java.lang.NullPointerException", "Checkout failed", "java.lang.NullPointerException: boom"));
+                "java.lang.NullPointerException", "Checkout failed", "java.lang.NullPointerException: boom",
+                FINGERPRINT));
     }
 
     @Test
@@ -119,10 +121,10 @@ class AnalysisServiceTest {
     void updatesExistingInsightInPlace() {
         givenGroupWithEvent();
         AiInsight existing = new AiInsight(FINGERPRINT, "Old summary", "Old cause", "Old fix", Severity.LOW,
-                new BigDecimal("0.20"), "old-model", 100, LocalDateTime.of(2026, 12, 10, 9, 0));
+                new BigDecimal("0.20"), "old-model", 100, 5, LocalDateTime.of(2026, 12, 10, 9, 0));
         when(insightRepository.findByFingerprint(FINGERPRINT)).thenReturn(Optional.of(existing));
         when(insightClient.explain(any())).thenReturn(new InsightResult("New summary", "New cause", "New fix",
-                Severity.CRITICAL, new BigDecimal("0.90"), "gpt-test"));
+                Severity.CRITICAL, new BigDecimal("0.90"), "gpt-test", 1));
 
         AnalysisOutcome outcome = service.analyze(FINGERPRINT);
 
@@ -132,6 +134,7 @@ class AnalysisServiceTest {
         assertThat(existing.getSummary()).isEqualTo("New summary");
         assertThat(existing.getSeverity()).isEqualTo(Severity.CRITICAL);
         assertThat(existing.getModel()).isEqualTo("gpt-test");
+        assertThat(existing.getMaskedValues()).isEqualTo(1);
         assertThat(existing.getCreatedAt()).isEqualTo(LocalDateTime.of(2026, 12, 11, 10, 0));
         assertThat(group.getStatus()).isEqualTo(GroupStatus.ANALYZED);
     }
@@ -148,7 +151,7 @@ class AnalysisServiceTest {
     @Test
     void newErrorGroupEventTriggersAnalysis() {
         givenGroupWithEvent();
-        when(insightClient.explain(any())).thenReturn(new InsightResult("s", "r", "f", Severity.LOW, null, "m"));
+        when(insightClient.explain(any())).thenReturn(new InsightResult("s", "r", "f", Severity.LOW, null, "m", 0));
         when(insightRepository.findByFingerprint(FINGERPRINT)).thenReturn(Optional.empty());
 
         service.onNewErrorGroup(new NewErrorGroupEvent(FINGERPRINT));

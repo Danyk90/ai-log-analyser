@@ -7,7 +7,10 @@
     <link rel="stylesheet" th:href="@{/css/dashboard.css}">
 </head>
 <body>
-<header><a th:href="@{/}">AI Log Insight</a></header>
+<header>
+    <a th:href="@{/}">AI Log Insight</a>
+    <nav><a th:href="@{/}">Errors</a><a th:href="@{/usage}">AI usage</a></nav>
+</header>
 <main>
     <p><a th:href="@{/}">&larr; All errors</a></p>
 
@@ -43,6 +46,19 @@
                 <span th:if="${insight.analysisMs != null}">Analysis time: <span th:text="${insight.analysisMs} + ' ms'">1200 ms</span></span>
                 <span>Analysed: <span class="mono" th:text="${#temporals.format(insight.createdAt, 'yyyy-MM-dd HH:mm:ss')}"></span></span>
             </div>
+            <div class="meta muted" th:if="${analysisCall != null}">
+                <span th:if="${analysisCall.totalTokens != null}">Tokens:
+                    <span th:text="${analysisCall.totalTokens}">900</span>
+                    (<span th:text="${analysisCall.promptTokens ?: 0}">700</span> in,
+                    <span th:text="${analysisCall.completionTokens ?: 0}">200</span> out)</span>
+                <span>Model latency: <span th:text="${analysisCall.latencyMs} + ' ms'">1100 ms</span></span>
+                <span th:if="${analysisCall.estimatedCostUsd != null}">Estimated cost:
+                    <span th:text="'$' + ${#numbers.formatDecimal(analysisCall.estimatedCostUsd, 1, 6)}">$0.001200</span></span>
+                <span th:if="${analysisCall.promptVersion != null}">Prompt: <span class="mono" th:text="${analysisCall.promptVersion}">insight-v2</span></span>
+            </div>
+            <p class="guard-note" th:if="${insight.maskedValues > 0}"
+               th:text="${insight.maskedValues} + (${insight.maskedValues == 1} ? ' value was' : ' values were') + ' masked before sending to the AI.'">
+                3 values were masked before sending to the AI.</p>
         </th:block>
         <p th:if="${insight == null and group.status.name() == 'NEW'}" class="muted">Not analysed yet. If this error just arrived, refresh in a few seconds.</p>
         <p th:if="${insight == null and group.status.name() == 'ANALYSIS_FAILED'}" class="status-ANALYSIS_FAILED">The last AI analysis failed.</p>

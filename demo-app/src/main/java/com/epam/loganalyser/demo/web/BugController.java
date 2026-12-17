@@ -1,5 +1,6 @@
 package com.epam.loganalyser.demo.web;
 
+import com.epam.loganalyser.demo.shop.AccountService;
 import com.epam.loganalyser.demo.shop.CheckoutService;
 import com.epam.loganalyser.demo.shop.PaymentService;
 import com.epam.loganalyser.demo.shop.ShippingClient;
@@ -22,13 +23,16 @@ public class BugController {
     private final StockAllocator stockAllocator;
     private final PaymentService paymentService;
     private final ShippingClient shippingClient;
+    private final AccountService accountService;
 
     public BugController(CheckoutService checkoutService, StockAllocator stockAllocator,
-                         PaymentService paymentService, ShippingClient shippingClient) {
+                         PaymentService paymentService, ShippingClient shippingClient,
+                         AccountService accountService) {
         this.checkoutService = checkoutService;
         this.stockAllocator = stockAllocator;
         this.paymentService = paymentService;
         this.shippingClient = shippingClient;
+        this.accountService = accountService;
     }
 
     @GetMapping("/npe")
@@ -50,5 +54,16 @@ public class BugController {
     @GetMapping("/timeout")
     public Map<String, Object> timeout() throws SocketTimeoutException {
         return Map.of("quote", shippingClient.quote("ORD-2001"));
+    }
+
+    /**
+     * An error whose message contains an email, a password, an API key and a prompt-injection attempt (all fake),
+     * to show that they are masked and ignored by the AI analysis.
+     */
+    @GetMapping("/leaky")
+    public Map<String, Object> leaky() {
+        accountService.login(AccountService.DEMO_EMAIL, AccountService.DEMO_PASSWORD,
+                AccountService.INJECTED_DISPLAY_NAME);
+        return Map.of("loggedIn", true);
     }
 }

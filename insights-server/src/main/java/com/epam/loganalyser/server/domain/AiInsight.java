@@ -46,6 +46,10 @@ public class AiInsight {
 
     private Integer analysisMs;
 
+    /** How many sensitive values were masked in the prompt before it was sent to the AI. */
+    @Column(nullable = false)
+    private int maskedValues;
+
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
@@ -53,7 +57,8 @@ public class AiInsight {
     }
 
     public AiInsight(String fingerprint, String summary, String rootCause, String suggestedFix, Severity severity,
-                     BigDecimal confidence, String model, Integer analysisMs, LocalDateTime createdAt) {
+                     BigDecimal confidence, String model, Integer analysisMs, int maskedValues,
+                     LocalDateTime createdAt) {
         this.fingerprint = fingerprint;
         this.summary = summary;
         this.rootCause = rootCause;
@@ -62,6 +67,7 @@ public class AiInsight {
         this.confidence = confidence;
         this.model = model;
         this.analysisMs = analysisMs;
+        this.maskedValues = maskedValues;
         this.createdAt = createdAt;
     }
 
@@ -69,7 +75,8 @@ public class AiInsight {
      * Replaces this insight with the result of a new analysis. {@code createdAt} becomes the time of that analysis.
      */
     public void update(String summary, String rootCause, String suggestedFix, Severity severity,
-                       BigDecimal confidence, String model, Integer analysisMs, LocalDateTime createdAt) {
+                       BigDecimal confidence, String model, Integer analysisMs, int maskedValues,
+                       LocalDateTime createdAt) {
         this.summary = summary;
         this.rootCause = rootCause;
         this.suggestedFix = suggestedFix;
@@ -77,6 +84,7 @@ public class AiInsight {
         this.confidence = confidence;
         this.model = model;
         this.analysisMs = analysisMs;
+        this.maskedValues = maskedValues;
         this.createdAt = createdAt;
     }
 
@@ -114,6 +122,10 @@ public class AiInsight {
 
     public Integer getAnalysisMs() {
         return analysisMs;
+    }
+
+    public int getMaskedValues() {
+        return maskedValues;
     }
 
     public LocalDateTime getCreatedAt() {

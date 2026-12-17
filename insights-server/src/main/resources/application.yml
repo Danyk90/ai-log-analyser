@@ -41,3 +41,24 @@ insight:
       api-key: ${DIAL_API_KEY:}
       model: ${DIAL_MODEL:}
       api-version: ${DIAL_API_VERSION:}
+      # Low temperature for repeatable answers; blank leaves it to the model (some models reject it)
+      temperature: ${DIAL_TEMPERATURE:0.1}
+      # Caps reply length, and so the cost of each call
+      max-tokens: ${DIAL_MAX_TOKENS:800}
+      # json_schema (strict structured output), json_object, or none; replies are validated in code in every mode
+      response-format: ${DIAL_RESPONSE_FORMAT:json_schema}
+    # For cost estimates only, in USD per 1,000 tokens; 0 shows tokens without cost
+    pricing:
+      input-per-1k: ${DIAL_PRICE_INPUT_PER_1K:0}
+      output-per-1k: ${DIAL_PRICE_OUTPUT_PER_1K:0}
+  guard:
+    # Limits for model-generated SQL (used by Ask your errors)
+    sql:
+      allowed-tables: error_group, error_event, ai_insight
+      max-rows: 100
+      query-timeout: 5s
+      max-length: 4000
+      reader-username: insight_reader
+      # Blank generates a random password at startup, which is enough for in-memory H2
+      reader-password: ${INSIGHT_READER_PASSWORD:}
+      provision-reader: true
