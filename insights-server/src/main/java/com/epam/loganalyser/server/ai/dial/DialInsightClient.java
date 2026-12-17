@@ -75,9 +75,16 @@ public class DialInsightClient implements InsightClient {
         if (isBlank(content)) {
             throw new InsightException("DIAL reply is empty");
         }
-        // Without structured output, models sometimes wrap JSON in a markdown code fence despite being told not to
-        Matcher fenced = CODE_FENCE.matcher(content);
-        String json = fenced.find() ? fenced.group(1) : content.strip();
+        // Without structured output, models sometimes wrap JSON in a markdown code fence despite being told not to.
+        // A reply that is already a JSON object is used as it is: its fields can contain code fences themselves,
+        // such as a suggestedFix with a code sample, and those must not be mistaken for the wrapper.
+        String json = content.strip();
+        if (!json.startsWith("{")) {
+            Matcher fenced = CODE_FENCE.matcher(json);
+            if (fenced.find()) {
+                json = fenced.group(1);
+            }
+        }
         try {
             return objectMapper.readValue(json, ModelInsight.class);
         } catch (JsonProcessingException e) {

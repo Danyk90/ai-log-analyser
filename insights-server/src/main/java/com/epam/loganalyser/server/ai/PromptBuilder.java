@@ -67,8 +67,18 @@ public class PromptBuilder {
         return "Explain this error.\n<" + DATA_TAG + ">\n" + stripDataTags(data) + "\n</" + DATA_TAG + ">\n";
     }
 
+    /**
+     * Repeats until nothing is left to remove: a single pass would turn {@code </error_<error_data>data>} into
+     * {@code </error_data>} and let log content close the fence.
+     */
     static String stripDataTags(String value) {
-        return DATA_TAG_PATTERN.matcher(value).replaceAll("");
+        String previous;
+        String current = value;
+        do {
+            previous = current;
+            current = DATA_TAG_PATTERN.matcher(previous).replaceAll("");
+        } while (!current.equals(previous));
+        return current;
     }
 
     private static String topLines(String stackTrace) {

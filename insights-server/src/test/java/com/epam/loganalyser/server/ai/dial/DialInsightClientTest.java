@@ -95,6 +95,18 @@ class DialInsightClientTest {
     }
 
     @Test
+    void keepsCodeFencesInsideFieldsOfAPlainJsonReply() {
+        givenReply("""
+                {"summary":"s","rootCause":"r","suggestedFix":"Guard the call:\\n```java\\nif (order != null) { ... }\\n```",
+                 "severity":"HIGH","confidence":0.8}""");
+
+        InsightResult result = client.explain(NPE);
+
+        assertThat(result.suggestedFix()).contains("```java").contains("if (order != null)");
+        assertThat(result.severity()).isEqualTo(Severity.HIGH);
+    }
+
+    @Test
     void fallsBackToMediumForUnknownSeverity() {
         givenReply("""
                 {"summary":"s","rootCause":"r","suggestedFix":"f","severity":"SEVERE"}""");
