@@ -9,6 +9,9 @@ import com.epam.loganalyser.server.domain.ErrorEventRepository;
 import com.epam.loganalyser.server.domain.ErrorGroup;
 import com.epam.loganalyser.server.domain.ErrorGroupNotFoundException;
 import com.epam.loganalyser.server.domain.ErrorGroupRepository;
+import com.epam.loganalyser.server.domain.LlmCall;
+import com.epam.loganalyser.server.domain.LlmCallRepository;
+import com.epam.loganalyser.server.domain.LlmPurpose;
 import com.epam.loganalyser.server.domain.Severity;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +25,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -47,11 +51,13 @@ class DashboardControllerTest {
     @MockitoBean
     private AiInsightRepository insightRepository;
     @MockitoBean
+    private LlmCallRepository llmCallRepository;
+    @MockitoBean
     private AnalysisService analysisService;
 
     private final ErrorGroup group = new ErrorGroup(FINGERPRINT, "order-service", "java.lang.NullPointerException", SEEN);
     private final AiInsight insight = new AiInsight(FINGERPRINT, "Cart is null at checkout.", "No null check.",
-            "Validate the cart.", Severity.HIGH, new BigDecimal("0.85"), "gpt-test", 1234, SEEN);
+            "Validate the cart.", Severity.HIGH, new BigDecimal("0.85"), "gpt-test", 1234, 0, SEEN);
 
     @Test
     void listShowsGroupsWithSummary() throws Exception {
@@ -79,7 +85,29 @@ class DashboardControllerTest {
                 .andExpect(content().string(containsString("Validate the cart.")))
                 .andExpect(content().string(containsString("gpt-test")))
                 .andExpect(content().string(containsString("1234 ms")))
-                .andExpect(content().string(containsString("Checkout failed")));
+                .andExpect(content().string(containsString("Checkout failed")))
+                .andExpect(content().string(not(containsString("masked before sending"))))
+                .andExpect(content().string(not(containsString("Model latency"))));
+    }
+
+    @Test
+    void detailShowsUsageOfTheAnalysisCallAndMaskedValues() throws Exception {
+        AiInsight maskedInsight = new AiInsight(FINGERPRINT, "Login failed.", "Bad password.", "Check the input.",
+                Severity.MEDIUM, null, "gpt-test", 1300, 3, SEEN);
+        when(groupRepository.findById(FINGERPRINT)).thenReturn(Optional.of(group));
+        when(insightRepository.findByFingerprint(FINGERPRINT)).thenReturn(Optional.of(maskedInsight));
+        when(eventRepository.findTop10ByFingerprintOrderByOccurredAtDesc(FINGERPRINT)).thenReturn(List.of());
+        when(llmCallRepository.findFirstByFingerprintAndPurposeAndSuccessTrueOrderByCreatedAtDesc(
+                FINGERPRINT, LlmPurpose.ANALYSIS)).thenReturn(Optional.of(new LlmCall(LlmPurpose.ANALYSIS,
+                FINGERPRINT, "gpt-test", "insight-v2", 700, 200, 1100, new BigDecimal("0.001200"), true, SEEN)));
+
+        mockMvc.perform(get("/errors/" + FINGERPRINT))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("3 values were masked before sending to the AI.")))
+                .andExpect(content().string(containsString("900")))
+                .andExpect(content().string(containsString("1100 ms")))
+                .andExpect(content().string(containsString("$0.001200")))
+                .andExpect(content().string(containsString("insight-v2")));
     }
 
     @Test

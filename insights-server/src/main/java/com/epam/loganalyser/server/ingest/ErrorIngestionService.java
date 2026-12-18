@@ -3,6 +3,7 @@ package com.epam.loganalyser.server.ingest;
 import com.epam.loganalyser.server.domain.ErrorEvent;
 import com.epam.loganalyser.server.domain.ErrorEventRepository;
 import com.epam.loganalyser.server.domain.ErrorGroup;
+import com.epam.loganalyser.server.domain.ErrorGroupChangedEvent;
 import com.epam.loganalyser.server.domain.ErrorGroupRepository;
 import com.epam.loganalyser.server.fingerprint.Fingerprinter;
 import org.springframework.context.ApplicationEventPublisher;
@@ -63,7 +64,9 @@ public class ErrorIngestionService {
             return existing.isEmpty();
         }));
 
-        // Published after commit, so the analysis sees the stored group and event
+        // Published after commit, so the analysis and the live dashboard see the stored group and event
+        eventPublisher.publishEvent(new ErrorGroupChangedEvent(fingerprint,
+                newGroup ? ErrorGroupChangedEvent.Change.NEW_GROUP : ErrorGroupChangedEvent.Change.OCCURRENCE));
         if (newGroup) {
             eventPublisher.publishEvent(new NewErrorGroupEvent(fingerprint));
         }

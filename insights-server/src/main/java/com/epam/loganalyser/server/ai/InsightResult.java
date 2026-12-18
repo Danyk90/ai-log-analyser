@@ -6,6 +6,8 @@ import java.math.BigDecimal;
 
 /**
  * The AI explanation of an error.
+ *
+ * @param maskedValues how many sensitive values were masked in the prompt before it was sent to the AI
  */
 public record InsightResult(
         String summary,
@@ -13,5 +15,6 @@ public record InsightResult(
         String suggestedFix,
         Severity severity,
         BigDecimal confidence,
-        String model) {
+        String model,
+        int maskedValues) {
 }
